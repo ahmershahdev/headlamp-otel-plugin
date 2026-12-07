@@ -16,3 +16,18 @@ export class Collector extends KubeObject<CollectorData> {
   static apiVersion = ['opentelemetry.io/v1beta1', 'opentelemetry.io/v1alpha1'];
   static isNamespaced = true;
 }
+
+export interface InstrumentationData extends KubeObjectInterface {
+  spec: {
+    exporter?: { endpoint?: string };
+    propagators?: string[];
+    sampler?: { type?: string; argument?: string };
+  };
+}
+
+export class Instrumentation extends KubeObject<InstrumentationData> {
+  static kind = 'Instrumentation';
+  static apiName = 'instrumentations';
+  static apiVersion = 'opentelemetry.io/v1alpha1';
+  static isNamespaced = true;
+}
