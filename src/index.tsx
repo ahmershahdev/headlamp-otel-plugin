@@ -45,7 +45,7 @@ const pages = [
 for (const page of pages) {
   const path = `${base}/${page.path}`;
   registerSidebarEntry({ name: page.name, label: page.label, url: path, parent });
-  registerRoute({ name: page.name, path, sidebar: page.name, component: page.list });
+  registerRoute({ name: page.name, path, exact: true, sidebar: page.name, component: page.list });
   if (page.details) {
     registerRoute({ ...page.details, path: `${path}/:namespace/:name`, sidebar: page.name });
   }
