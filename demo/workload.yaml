@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: instrumented
+  namespace: otel-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: instrumented
+  template:
+    metadata:
+      labels:
+        app: instrumented
+      annotations:
+        instrumentation.opentelemetry.io/inject-python: demo
+    spec:
+      containers:
+        - name: app
+          image: python:3.13-slim
+          command: [python, -m, http.server, '8080']

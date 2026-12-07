@@ -1,35 +1,49 @@
 # Headlamp OpenTelemetry plugin
 
-A [Headlamp](https://headlamp.dev) plugin for the
-[OpenTelemetry Operator](https://github.com/open-telemetry/opentelemetry-operator). Headlamp shows the
-operator's custom resources only as raw YAML. This plugin gives them real pages.
+Inspect OpenTelemetry Operator resources in [Headlamp](https://headlamp.dev) using the credentials of the current cluster session.
 
-Not affiliated with the Headlamp or OpenTelemetry projects.
+- **Collectors** show mode, configured replicas, readiness, and a pipeline graph with one lane per signal pipeline. The plugin reads `v1beta1` and falls back to `v1alpha1` on older Operators.
+- **Instrumentation** shows the exporter endpoint, propagation, and sampling configuration. The workload map connects injection annotations to Instrumentation resources and reports observed pod injection evidence.
+- **Diagnostics** show unused and undefined components, pipelines without exporters, unready collector pods, and relevant Operator events.
+- **Target allocators** show the settings embedded in a collector and standalone `TargetAllocator` resources where the installed Operator serves them.
 
-## What it will do
+## Install
 
-- List and detail pages for `OpenTelemetryCollector` and `Instrumentation` resources
-- A pipeline graph for each collector: receivers → processors → exporters, per pipeline
-- Status and config warnings (components defined but not used in any pipeline, missing exporters, pods not ready)
-- A map of which workloads are auto-instrumented, and by which `Instrumentation`
-- Target allocator details for collectors that use it
+Build and package the plugin with Node.js 22.
 
-## Status
+```sh
+npm ci
+npm run build
+npm run package
+```
 
-Not started. Milestones:
+Extract the archive into the plugin directory for your Headlamp installation, then restart Headlamp. For development, enable **Load development plugins** in Headlamp Desktop under **Settings ? Plugins ? Advanced**, then run `npm start`. See the [Headlamp plugin installation guide](https://headlamp.dev/docs/latest/development/plugins/building/#manual-installation) for the plugin directory on your platform.
 
-| Milestone | Scope | Due |
-|---|---|---|
-| M1 MVP | Collector list, detail page, pipeline graph | 2027-01-31 |
-| M2 | Instrumentation views and the auto-instrumentation map | |
-| M3 | Status and config warnings, target allocator | |
-| M4 | Tests, a kind demo cluster, release on Artifact Hub | |
+Cluster permissions must allow `get`, `list`, and `watch` for the OpenTelemetry resources. The workload map uses namespaces, pods, deployments, stateful sets, daemon sets, replica sets, jobs, and cron jobs. Collector diagnostics also use events. Headlamp's allowed namespace settings apply.
 
-## Stack
+## Run the demo
 
-TypeScript, React, the Headlamp plugin SDK (`@kinvolk/headlamp-plugin`), the Kubernetes API, kind, Vitest,
-GitHub Actions.
+Install PowerShell, Docker, kind, and kubectl, then run:
 
-## License
+```powershell
+./demo/kind.ps1
+```
 
-Apache-2.0, the same as Headlamp.
+The script creates a `headlamp-otel-demo` kind cluster and writes `demo/kubeconfig`. Add that kubeconfig to Headlamp and open **OpenTelemetry → Collectors**. The `otel-demo` namespace contains a two-pipeline collector, a Prometheus collector with target allocation, and an opted-in Python deployment.
+
+To open the same demo in a browser, build the plugin and launch the local Headlamp container.
+
+```powershell
+npm run build
+./demo/headlamp.ps1
+```
+
+The script prints the collector page URL on `127.0.0.1`. Stop the browser demo with `docker stop headlamp-otel-demo-ui`. The [project wiki](https://github.com/ahmershahdev/headlamp-otel-plugin/wiki) covers setup and troubleshooting.
+
+## Release
+
+CI verifies lint, types, tests, the bundle, and the kind demo. A pushed version tag matching `package.json` creates a GitHub release containing the plugin archive and checksum-backed `artifacthub-pkg.yml`. Release metadata lives in `catalog/headlamp-otel-plugin/<version>/artifacthub-pkg.yml`. Register `https://github.com/ahmershahdev/headlamp-otel-plugin/catalog` as a [Headlamp plugins repository](https://artifacthub.io/docs/topics/repositories/headlamp-plugins/) and select the Git branch that contains the catalog.
+
+## Project policies
+
+[Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Apache-2.0 license](LICENSE)

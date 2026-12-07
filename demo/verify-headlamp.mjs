@@ -1,0 +1,41 @@
+import { mkdir } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { join, resolve } from 'node:path';
+
+const [collectors, output, playwrightDir] = process.argv.slice(2);
+const require = createRequire(join(resolve(playwrightDir), 'package.json'));
+const { chromium } = require('playwright');
+
+await mkdir(output, { recursive: true });
+const browser = await chromium.launch({ channel: 'chrome' });
+const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+page.setDefaultTimeout(30_000);
+page.on('pageerror', error => console.error(error.stack ?? error.message));
+
+try {
+  await page.goto(collectors);
+  const demo = page.locator('.otel tbody').getByRole('link', { name: 'demo', exact: true });
+  await demo.waitFor({ state: 'visible' });
+  await page.screenshot({ path: join(output, 'collectors.png') });
+
+  await demo.click();
+  await page.getByRole('heading', { name: 'Pipelines', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'traces', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'metrics', exact: true }).waitFor();
+  await page.screenshot({ path: join(output, 'pipelines.png') });
+
+  await page.goto(collectors.replace(/\/collectors$/, '/workloads'));
+  await page
+    .locator('.otel tbody tr')
+    .filter({ has: page.getByRole('link', { name: 'instrumented', exact: true }) })
+    .getByText('1/1 pods with injection evidence', { exact: true })
+    .waitFor();
+  await page.screenshot({ path: join(output, 'workloads.png') });
+} catch (error) {
+  console.error(`Page URL: ${page.url()}`);
+  console.error((await page.locator('body').innerText({ timeout: 5_000 })).slice(0, 1_500));
+  await page.screenshot({ path: join(output, 'browser-failure.png') });
+  throw error;
+} finally {
+  await browser.close();
+}
