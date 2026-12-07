@@ -17,7 +17,7 @@ export function analyzeConfig(raw: unknown) {
   try {
     const value: unknown = typeof raw === 'string' ? parse(raw, { maxAliasCount: 50 }) : raw;
     const config = record(value);
-    if (value != null && config !== value) {
+    if (value !== null && value !== undefined && config !== value) {
       throw new Error('Expected a configuration mapping');
     }
     const definitions = {

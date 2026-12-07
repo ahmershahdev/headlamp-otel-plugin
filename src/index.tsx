@@ -1,10 +1,10 @@
+import './theme.css';
 import { registerRoute, registerSidebarEntry } from '@kinvolk/headlamp-plugin/lib';
 import { AllocatorDetail, AllocatorList } from './components/Allocators';
 import { CollectorDetail, CollectorList } from './components/Collectors';
 import { InstrumentationDetail, InstrumentationList } from './components/Instrumentations';
 import { Workloads } from './components/Workloads';
 import { allocatorRoute, collectorRoute, instrumentationRoute } from './routes';
-import './theme.css';
 
 const parent = 'otel';
 const base = '/opentelemetry';

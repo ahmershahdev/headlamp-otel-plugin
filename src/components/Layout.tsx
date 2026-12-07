@@ -51,7 +51,7 @@ export function DataTable({
   children: ReactNode;
 }) {
   return (
-    <section className="otel-panel otel-scroll" tabIndex={0} aria-label={title}>
+    <section className="otel-panel otel-scroll" aria-label={title}>
       <table>
         <caption>{title}</caption>
         <thead>
