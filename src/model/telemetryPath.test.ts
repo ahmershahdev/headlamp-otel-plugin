@@ -10,6 +10,7 @@ describe('resolveServiceTarget', () => {
       port: 4317,
     });
     expect(resolveServiceTarget('http://otel:80', 'apps')?.port).toBe(80);
+    expect(resolveServiceTarget('http://otel', 'apps')?.port).toBe(80);
     expect(resolveServiceTarget('otel', 'apps')?.port).toBeUndefined();
   });
 
@@ -69,6 +70,20 @@ describe('findCollectorOwner', () => {
       findCollectorOwner(
         { namespace: 'observability', ownerReferences: [{ ...owner, kind: 'Deployment' }] },
         [collector]
+      )
+    ).toBeUndefined();
+  });
+
+  it('requires one matching owner reference', () => {
+    const second = { ...collector, name: 'other', uid: 'other' };
+    expect(findCollectorOwner({ namespace: 'observability' }, [collector])).toBeUndefined();
+    expect(
+      findCollectorOwner(
+        {
+          namespace: 'observability',
+          ownerReferences: [owner, { ...owner, name: second.name, uid: second.uid }],
+        },
+        [collector, second]
       )
     ).toBeUndefined();
   });
