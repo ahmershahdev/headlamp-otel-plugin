@@ -1,10 +1,12 @@
 import { K8s } from '@kinvolk/headlamp-plugin/lib';
 import { Link } from '@kinvolk/headlamp-plugin/lib/CommonComponents';
 import { KubeObject } from '@kinvolk/headlamp-plugin/lib/k8s/cluster';
+import { useRef, useState } from 'react';
 import { mapInstrumentation, Subject } from '../model/instrumentation';
 import { Instrumentation } from '../resources';
 import { instrumentationRoute } from '../routes';
 import { DataTable, Notice, Page, ResourceLink } from './Layout';
+import { TelemetryPath } from './TelemetryPath';
 
 const { Pod, Deployment, DaemonSet, StatefulSet, ReplicaSet, Job, CronJob, Namespace } =
   K8s.ResourceClasses;
@@ -23,6 +25,8 @@ function toSubject(item: KubeObject): Subject {
 }
 
 export function Workloads() {
+  const [selection, setSelection] = useState<string>();
+  const trigger = useRef<HTMLButtonElement>();
   const [pods, podError] = Pod.useList();
   const [deployments, deploymentError] = Deployment.useList();
   const [daemonSets, daemonSetError] = DaemonSet.useList();
@@ -68,8 +72,21 @@ export function Workloads() {
       subjects.filter(item => item.cluster === cluster).map(toSubject),
       namespaceAnnotations,
       references
-    ).map(row => ({ ...row, cluster }));
+    ).map(row => ({
+      ...row,
+      cluster,
+      key: [cluster, row.subject.metadata.uid, row.language].join('/'),
+    }));
   });
+  const selected = rows.find(row => row.key === selection);
+  const instrumentation =
+    selected?.reference &&
+    configs?.find(
+      item =>
+        item.cluster === selected.cluster &&
+        item.metadata.namespace === selected.reference?.namespace &&
+        item.metadata.name === selected.reference?.name
+    );
   return (
     <Page
       title="Auto-instrumented workloads"
@@ -82,52 +99,90 @@ export function Workloads() {
       {!loading && !rows.length && (
         <Notice>No injection requests found in visible workloads.</Notice>
       )}
+      {selected && (
+        <TelemetryPath
+          key={selected.key}
+          workload={selected}
+          instrumentation={instrumentation || undefined}
+          onClose={() => {
+            setSelection(undefined);
+            trigger.current?.focus();
+          }}
+        />
+      )}
       {!!rows.length && (
         <DataTable
           title="Injection map"
-          columns={['Workload', 'Namespace', 'Owner', 'Language', 'Instrumentation', 'Injection']}
+          columns={[
+            'Workload',
+            'Namespace',
+            'Owner',
+            'Language',
+            'Instrumentation',
+            'Injection',
+            'Troubleshoot',
+          ]}
         >
-          {rows.map(({ subject, parent, cluster, language, reference, exists, count, total }) => {
-            const { metadata } = subject;
-            return (
-              <tr key={`${cluster}/${metadata.uid}/${language}`}>
-                <td>
-                  <Link
-                    routeName={subject.kind}
-                    params={{ name: metadata.name, namespace: metadata.namespace }}
-                    activeCluster={cluster}
-                  >
-                    {metadata.name}
-                  </Link>
-                  <div className="otel-muted">
-                    {subject.kind} · {cluster}
-                  </div>
-                </td>
-                <td>{metadata.namespace}</td>
-                <td>{parent ? `${parent.kind} / ${parent.metadata.name}` : '—'}</td>
-                <td>{language}</td>
-                <td>
-                  {exists && reference ? (
-                    <>
-                      <ResourceLink route={instrumentationRoute} {...reference} cluster={cluster} />
-                      <div className="otel-muted">{reference.namespace}</div>
-                    </>
-                  ) : reference ? (
-                    `${reference.namespace}/${reference.name} (unavailable)`
-                  ) : (
-                    'Unresolved'
-                  )}
-                </td>
-                <td>
-                  {language === 'sdk'
-                    ? 'SDK environment only'
-                    : total
+          {rows.map(
+            ({ subject, parent, cluster, language, reference, exists, count, total, key }) => {
+              const { metadata } = subject;
+              return (
+                <tr key={key}>
+                  <td>
+                    <Link
+                      routeName={subject.kind}
+                      params={{ name: metadata.name, namespace: metadata.namespace }}
+                      activeCluster={cluster}
+                    >
+                      {metadata.name}
+                    </Link>
+                    <div className="otel-muted">
+                      {subject.kind} · {cluster}
+                    </div>
+                  </td>
+                  <td>{metadata.namespace}</td>
+                  <td>{parent ? `${parent.kind} / ${parent.metadata.name}` : '—'}</td>
+                  <td>{language}</td>
+                  <td>
+                    {exists && reference ? (
+                      <>
+                        <ResourceLink
+                          route={instrumentationRoute}
+                          {...reference}
+                          cluster={cluster}
+                        />
+                        <div className="otel-muted">{reference.namespace}</div>
+                      </>
+                    ) : reference ? (
+                      `${reference.namespace}/${reference.name} (unavailable)`
+                    ) : (
+                      'Unresolved'
+                    )}
+                  </td>
+                  <td>
+                    {language === 'sdk'
+                      ? 'SDK environment only'
+                      : total
                       ? `${count}/${total} pods with injection evidence`
                       : 'No observed pods'}
-                </td>
-              </tr>
-            );
-          })}
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="otel-button"
+                      aria-label={`Troubleshoot ${metadata.name} (${language})`}
+                      onClick={event => {
+                        trigger.current = event.currentTarget;
+                        setSelection(key);
+                      }}
+                    >
+                      Open path
+                    </button>
+                  </td>
+                </tr>
+              );
+            }
+          )}
         </DataTable>
       )}
     </Page>

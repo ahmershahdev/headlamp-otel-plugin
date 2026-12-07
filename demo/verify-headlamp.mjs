@@ -31,6 +31,16 @@ try {
     .getByText('1/1 pods with injection evidence', { exact: true })
     .waitFor();
   await page.screenshot({ path: join(output, 'workloads.png') });
+
+  await page.getByRole('button', { name: 'Troubleshoot instrumented (python)' }).click();
+  await page.getByRole('heading', { name: 'Troubleshooting instrumented' }).waitFor();
+  await page.getByRole('heading', { name: 'Collector', exact: true }).waitFor();
+  await page.getByRole('link', { name: 'demo-collector', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'traces', exact: true }).waitFor();
+  await page.getByText('debug', { exact: true }).first().waitFor();
+  await page.getByRole('heading', { name: 'Diagnostics', exact: true }).waitFor();
+  await page.getByText('All 1 matched pods are ready.', { exact: true }).waitFor();
+  await page.screenshot({ path: join(output, 'troubleshooting.png') });
 } catch (error) {
   console.error(`Page URL: ${page.url()}`);
   console.error((await page.locator('body').innerText({ timeout: 5_000 })).slice(0, 1_500));

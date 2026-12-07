@@ -6,6 +6,7 @@ Inspect OpenTelemetry Operator resources in [Headlamp](https://headlamp.dev) usi
 - **Instrumentation** shows the exporter endpoint, propagation, and sampling configuration. The workload map connects injection annotations to Instrumentation resources and reports observed pod injection evidence.
 - **Diagnostics** show unused and undefined components, pipelines without exporters, unready collector pods, and relevant Operator events.
 - **Target allocators** show the settings embedded in a collector and standalone `TargetAllocator` resources where the installed Operator serves them.
+- **Troubleshooting** follows the selected workload through its Instrumentation endpoint and Kubernetes Service to the owning collector, pipelines, pod readiness, and Operator events.
 
 ## Install
 
