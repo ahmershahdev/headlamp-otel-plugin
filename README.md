@@ -42,7 +42,7 @@ The script prints the collector page URL on `127.0.0.1`. Stop the browser demo w
 
 ## Release
 
-CI verifies lint, types, tests, the bundle, and the kind demo. A pushed version tag matching `package.json` creates a GitHub release containing the plugin archive and checksum-backed `artifacthub-pkg.yml`. Commit the generated metadata as `catalog/headlamp-otel-plugin/artifacthub-pkg.yml` and register the repository URL ending in `/catalog` as a Headlamp plugins repository in [Artifact Hub](https://artifacthub.io/docs/topics/repositories/headlamp-plugins/).
+CI verifies lint, types, tests, the bundle, and the kind demo. A pushed version tag matching `package.json` creates a GitHub release containing the plugin archive and checksum-backed `artifacthub-pkg.yml`. Release metadata lives in `catalog/headlamp-otel-plugin/<version>/artifacthub-pkg.yml`. Register `https://github.com/ahmershahdev/headlamp-otel-plugin/catalog` as a [Headlamp plugins repository](https://artifacthub.io/docs/topics/repositories/headlamp-plugins/) and select the Git branch that contains the catalog.
 
 ## Project policies
 
