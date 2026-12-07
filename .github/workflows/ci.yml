@@ -52,15 +52,11 @@ jobs:
         shell: pwsh
         run: |
           $collectors = ./demo/headlamp.ps1
-          $base = $collectors -replace '/collectors$', ''
+          $browser = Join-Path $env:RUNNER_TEMP 'headlamp-browser'
           $screenshots = Join-Path $env:RUNNER_TEMP 'headlamp-demo'
-          New-Item -ItemType Directory $screenshots | Out-Null
-          npm exec --yes --package=playwright@1.56.1 -- playwright screenshot --channel chrome --timeout 90000 --viewport-size '1440,1000' --wait-for-selector '.otel tbody tr:has(a:text-is("demo"))' $collectors (Join-Path $screenshots 'collectors.png')
+          npm install --prefix $browser --no-save --no-audit --no-fund playwright@1.56.1
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          npm exec --yes --package=playwright@1.56.1 -- playwright screenshot --channel chrome --timeout 90000 --viewport-size '1440,1000' --wait-for-selector '.otel-panel:has(h3:text-is("traces")):has(h3:text-is("metrics"))' "$collectors/otel-demo/demo" (Join-Path $screenshots 'pipelines.png')
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          npm exec --yes --package=playwright@1.56.1 -- playwright screenshot --channel chrome --timeout 90000 --viewport-size '1440,1000' --wait-for-selector '.otel tbody tr:has(a:text-is("instrumented")):has-text("1/1")' "$base/workloads" (Join-Path $screenshots 'workloads.png')
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node demo/verify-headlamp.mjs $collectors $screenshots $browser
       - uses: actions/upload-artifact@v4
         if: always()
         with:
