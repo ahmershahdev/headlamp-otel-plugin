@@ -190,3 +190,26 @@
   margin: 0.2rem 0 0;
   overflow-wrap: anywhere;
 }
+
+.otel-panel-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.otel-button {
+  border: 1px solid var(--otel-border);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--otel-link);
+  cursor: pointer;
+  font: inherit;
+  padding: 0.35rem 0.65rem;
+  white-space: nowrap;
+}
+
+.otel-button:hover {
+  background: var(--otel-stage);
+}
