@@ -32,24 +32,44 @@ Invoke-DemoKubectl apply -f 'https://github.com/open-telemetry/opentelemetry-ope
 Invoke-DemoKubectl -n opentelemetry-operator-system rollout status deployment/opentelemetry-operator-controller-manager --timeout=240s
 Invoke-DemoKubectl wait --for=condition=Established crd/opentelemetrycollectors.opentelemetry.io crd/instrumentations.opentelemetry.io crd/targetallocators.opentelemetry.io --timeout=120s
 
-$resources = Join-Path $PSScriptRoot 'resources.yaml'
-for ($attempt = 1; $attempt -le 12; $attempt++) {
-  try {
-    Invoke-DemoKubectl apply -f $resources
-    break
-  } catch {
-    if ($attempt -eq 12) { throw }
-    Start-Sleep -Seconds 5
+function Install-DemoManifest {
+  param([string]$Name)
+
+  $manifest = Join-Path $PSScriptRoot $Name
+  for ($attempt = 1; $attempt -le 12; $attempt++) {
+    try {
+      Invoke-DemoKubectl apply -f $manifest
+      return
+    } catch {
+      if ($attempt -eq 12) { throw }
+      Start-Sleep -Seconds 5
+    }
   }
 }
 
+Install-DemoManifest resources.yaml
+Install-DemoManifest workload.yaml
+
 Invoke-DemoKubectl -n otel-demo rollout status deployment/demo-collector --timeout=240s
 Invoke-DemoKubectl -n otel-demo rollout status deployment/instrumented --timeout=240s
-Invoke-DemoKubectl -n otel-demo get opentelemetrycollectors,instrumentations,targetallocators,pods
+Invoke-DemoKubectl -n otel-demo get 'opentelemetrycollectors,instrumentations,targetallocators,pods'
 Invoke-DemoKubectl -n otel-demo wait '--for=jsonpath={.status.scale.statusReplicas}=1/1' opentelemetrycollector/demo --timeout=120s
 
-$injected = Invoke-DemoKubectl -n otel-demo get pod -l app=instrumented -o 'jsonpath={.items[0].spec.initContainers[*].name}'
-if ($injected -notmatch 'opentelemetry-auto-instrumentation') { throw 'Expected an injected Python init container' }
+function Test-DemoInjection {
+  $pods = Invoke-DemoKubectl -n otel-demo get pods -l app=instrumented -o json | ConvertFrom-Json
+  foreach ($pod in $pods.items) {
+    if (!$pod.metadata.deletionTimestamp -and (
+      $pod.spec.initContainers.name -match 'opentelemetry-auto-instrumentation'
+    )) { return $true }
+  }
+  return $false
+}
+
+if (!(Test-DemoInjection)) {
+  Invoke-DemoKubectl -n otel-demo rollout restart deployment/instrumented
+  Invoke-DemoKubectl -n otel-demo rollout status deployment/instrumented --timeout=240s
+  if (!(Test-DemoInjection)) { throw 'Expected an injected Python init container' }
+}
 
 $allocators = Invoke-DemoKubectl -n otel-demo get targetallocators -o name
 if (!$allocators) { throw 'Expected a standalone TargetAllocator created by the Operator' }
