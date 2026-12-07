@@ -1,8 +1,9 @@
 import { registerRoute, registerSidebarEntry } from '@kinvolk/headlamp-plugin/lib';
+import { AllocatorDetail, AllocatorList } from './components/Allocators';
 import { CollectorDetail, CollectorList } from './components/Collectors';
 import { InstrumentationDetail, InstrumentationList } from './components/Instrumentations';
 import { Workloads } from './components/Workloads';
-import { collectorRoute, instrumentationRoute } from './routes';
+import { allocatorRoute, collectorRoute, instrumentationRoute } from './routes';
 import './theme.css';
 
 const parent = 'otel';
@@ -32,6 +33,13 @@ const pages = [
     details: { name: instrumentationRoute, component: InstrumentationDetail },
   },
   { name: 'otelWorkloads', label: 'Workload map', path: 'workloads', list: Workloads },
+  {
+    name: 'otelTargetAllocators',
+    label: 'Target allocators',
+    path: 'target-allocators',
+    list: AllocatorList,
+    details: { name: allocatorRoute, component: AllocatorDetail },
+  },
 ];
 
 for (const page of pages) {

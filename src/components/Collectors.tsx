@@ -2,7 +2,9 @@ import { useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { analyzeConfig, collectorReplicas } from '../model/collector';
 import { Collector } from '../resources';
-import { collectorRoute } from '../routes';
+import { allocatorRoute, collectorRoute } from '../routes';
+import { AllocatorSettings } from './Allocators';
+import { CollectorDiagnostics } from './CollectorDiagnostics';
 import { DataTable, Facts, Notice, Page, ResourceLink } from './Layout';
 import { PipelineGraph } from './PipelineGraph';
 
@@ -51,6 +53,7 @@ export function CollectorList() {
 export function CollectorDetail() {
   const { name, namespace } = useParams<{ name: string; namespace: string }>();
   const [item, error] = Collector.useGet(name, namespace);
+  const standaloneAllocator = item?.metadata.labels?.['opentelemetry.io/target-allocator'];
   const rawConfig = item?.jsonData.spec.config;
   const config = useMemo(() => analyzeConfig(rawConfig), [rawConfig]);
   return (
@@ -79,6 +82,24 @@ export function CollectorDetail() {
           ) : (
             <PipelineGraph pipelines={config.pipelines} />
           )}
+          <CollectorDiagnostics
+            collector={item}
+            warnings={config.error ? undefined : config.warnings}
+          />
+          <AllocatorSettings
+            spec={item.jsonData.spec.targetAllocator}
+            embedded
+            linked={
+              standaloneAllocator && (
+                <ResourceLink
+                  route={allocatorRoute}
+                  name={standaloneAllocator}
+                  namespace={namespace}
+                  cluster={item.cluster}
+                />
+              )
+            }
+          />
         </>
       )}
     </Page>
