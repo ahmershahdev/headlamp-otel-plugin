@@ -31,6 +31,15 @@ Install PowerShell, Docker, kind, and kubectl, then run:
 
 The script creates a `headlamp-otel-demo` kind cluster and writes `demo/kubeconfig`. Add that kubeconfig to Headlamp and open **OpenTelemetry → Collectors**. The `otel-demo` namespace contains a two-pipeline collector, a Prometheus collector with target allocation, and an opted-in Python deployment.
 
+To open the same demo in a browser, build the plugin and launch the local Headlamp container.
+
+```powershell
+npm run build
+./demo/headlamp.ps1
+```
+
+The script prints the collector page URL on `127.0.0.1`. Stop the browser demo with `docker stop headlamp-otel-demo-ui`. The [project wiki](https://github.com/ahmershahdev/headlamp-otel-plugin/wiki) covers setup and troubleshooting.
+
 ## Release
 
 CI verifies lint, types, tests, the bundle, and the kind demo. A pushed version tag matching `package.json` creates a GitHub release containing the plugin archive and checksum-backed `artifacthub-pkg.yml`. Commit the generated metadata as `catalog/headlamp-otel-plugin/artifacthub-pkg.yml` and register the repository URL ending in `/catalog` as a Headlamp plugins repository in [Artifact Hub](https://artifacthub.io/docs/topics/repositories/headlamp-plugins/).

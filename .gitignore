@@ -159,3 +159,4 @@ vite.config.ts.timestamp-*
 /demo/kubeconfig
 /*.tar.gz
 /artifacthub-pkg.yml
+/demo/.headlamp/
