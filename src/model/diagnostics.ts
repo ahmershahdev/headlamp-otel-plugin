@@ -9,7 +9,7 @@ export function unreadyPods<T extends { status?: { conditions?: PodCondition[] }
   );
 }
 
-type OperatorEvent = {
+export type OperatorEvent = {
   involvedObject: { uid?: string };
   reportingComponent?: string;
   source?: { component?: string };

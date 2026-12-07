@@ -1,9 +1,9 @@
 import { K8s } from '@kinvolk/headlamp-plugin/lib';
 import { operatorEvents, unreadyPods } from '../model/diagnostics';
-import { Collector } from '../resources';
+import { Collector, CollectorEvent } from '../resources';
 import { DataTable, Notice } from './Layout';
 
-const { Pod, Event } = K8s.ResourceClasses;
+const { Pod } = K8s.ResourceClasses;
 
 function CollectorPods({ collector, selector }: { collector: Collector; selector: string }) {
   const [pods, error] = Pod.useList({
@@ -33,7 +33,7 @@ export function CollectorDiagnostics({
   warnings?: string[];
 }) {
   const { metadata, spec, status } = collector.jsonData;
-  const [events, error] = Event.useList({
+  const [events, error] = CollectorEvent.useList({
     cluster: collector.cluster,
     namespace: metadata.namespace,
     fieldSelector: `involvedObject.uid=${metadata.uid}`,

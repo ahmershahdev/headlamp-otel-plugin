@@ -1,5 +1,6 @@
 import { KubeObject, KubeObjectInterface } from '@kinvolk/headlamp-plugin/lib/k8s/cluster';
 import { CollectorScale } from './model/collector';
+import { OperatorEvent } from './model/diagnostics';
 
 type AllocatorSpec = {
   enabled?: boolean;
@@ -51,5 +52,18 @@ export class TargetAllocator extends KubeObject<TargetAllocatorData> {
   static kind = 'TargetAllocator';
   static apiName = 'targetallocators';
   static apiVersion = 'opentelemetry.io/v1alpha1';
+  static isNamespaced = true;
+}
+
+interface CollectorEventData extends KubeObjectInterface, OperatorEvent {
+  type?: string;
+  reason?: string;
+  message?: string;
+}
+
+export class CollectorEvent extends KubeObject<CollectorEventData> {
+  static kind = 'Event';
+  static apiName = 'events';
+  static apiVersion = 'v1';
   static isNamespaced = true;
 }
