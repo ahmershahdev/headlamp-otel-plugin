@@ -41,6 +41,16 @@ try {
   await page.getByRole('heading', { name: 'Diagnostics', exact: true }).waitFor();
   await page.getByText('All 1 matched pods are ready.', { exact: true }).waitFor();
   await page.screenshot({ path: join(output, 'troubleshooting.png') });
+
+  await page.goto(collectors.replace(/\/collectors$/, '/instrumentation'));
+  await page.locator('.otel tbody').getByRole('link', { name: 'demo', exact: true }).click();
+  await page.getByRole('heading', { name: 'SDK configuration', exact: true }).waitFor();
+  await page.getByText('http://demo-collector:4318', { exact: true }).waitFor();
+
+  await page.goto(collectors.replace(/\/collectors$/, '/target-allocators'));
+  await page.locator('.otel tbody').getByRole('link', { name: 'scrape', exact: true }).click();
+  await page.getByRole('heading', { name: 'Target allocator settings', exact: true }).waitFor();
+  await page.getByText('Allocation strategy', { exact: true }).waitFor();
 } catch (error) {
   console.error(`Page URL: ${page.url()}`);
   console.error((await page.locator('body').innerText({ timeout: 5_000 })).slice(0, 1_500));

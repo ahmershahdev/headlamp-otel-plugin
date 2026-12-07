@@ -19,10 +19,16 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - run: npm audit --audit-level=moderate
       - run: npm run lint
       - run: npm run tsc
-      - run: npm test
+      - run: npm run test:coverage
       - run: npm run build
+      - run: npm run package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-coverage
+          path: coverage/
       - uses: actions/upload-artifact@v4
         with:
           name: plugin-bundle

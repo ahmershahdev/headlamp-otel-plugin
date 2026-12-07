@@ -11,6 +11,9 @@ it('resolves explicit and unambiguous namespace references', () => {
     namespace: 'shared',
     name: 'java',
   });
+  expect(resolveReference('default', 'demo', resources)).toEqual(resources[0]);
+  expect(resolveReference('shared/', 'demo', resources)).toBeUndefined();
+  expect(resolveReference('', 'demo', resources)).toBeUndefined();
 });
 
 it('honors pod overrides and follows workload ownership to injection evidence', () => {
@@ -49,4 +52,73 @@ it('honors pod overrides and follows workload ownership to injection evidence', 
   expect(rows.map(row => row.subject.metadata.name)).toEqual(['app', 'app-rs', 'app-1']);
   expect(rows[0]).toMatchObject({ count: 1, total: 1, exists: true });
   expect(rows[2]).toMatchObject({ count: 1, total: 1 });
+});
+
+it('uses sidecar evidence for Go and reports SDK-only requests separately', () => {
+  const metadata = { namespace: 'demo', name: 'app', uid: 'pod' };
+  const [go, sdk] = mapInstrumentation(
+    [
+      {
+        kind: 'Pod',
+        metadata,
+        annotations: {
+          'instrumentation.opentelemetry.io/inject-go': 'default',
+          'instrumentation.opentelemetry.io/inject-sdk': 'default',
+        },
+        containers: [{ name: 'opentelemetry-auto-instrumentation-go-v2' }],
+      },
+    ],
+    new Map(),
+    [{ namespace: 'demo', name: 'default' }]
+  );
+
+  expect(go).toMatchObject({ language: 'go', count: 1, exists: true, total: 1 });
+  expect(sdk).toMatchObject({ language: 'sdk', count: 0, exists: true, total: 1 });
+});
+
+it('avoids attributing a generic init container to multiple requested languages', () => {
+  const rows = mapInstrumentation(
+    [
+      {
+        kind: 'Pod',
+        metadata: { namespace: 'demo', name: 'app', uid: 'pod' },
+        annotations: {
+          'instrumentation.opentelemetry.io/inject-java': 'missing',
+          'instrumentation.opentelemetry.io/inject-python': 'default',
+        },
+        initContainers: [{ name: 'opentelemetry-auto-instrumentation' }],
+      },
+    ],
+    new Map(),
+    [{ namespace: 'demo', name: 'default' }]
+  );
+
+  expect(rows.map(({ language, count, exists }) => ({ language, count, exists }))).toEqual([
+    { language: 'java', count: 0, exists: false },
+    { language: 'python', count: 0, exists: true },
+  ]);
+});
+
+it('accepts a generic init container for a single language and reports workloads without pods', () => {
+  const annotations = { 'instrumentation.opentelemetry.io/inject-java': 'true' };
+  const [pod, deployment] = mapInstrumentation(
+    [
+      {
+        kind: 'Pod',
+        metadata: { namespace: 'demo', name: 'app', uid: 'pod' },
+        annotations,
+        initContainers: [{ name: 'opentelemetry-auto-instrumentation' }],
+      },
+      {
+        kind: 'Deployment',
+        metadata: { namespace: 'demo', name: 'pending', uid: 'deployment' },
+        annotations,
+      },
+    ],
+    new Map(),
+    []
+  );
+
+  expect(pod).toMatchObject({ count: 1, total: 1, reference: undefined });
+  expect(deployment).toMatchObject({ count: 0, total: 0, reference: undefined });
 });

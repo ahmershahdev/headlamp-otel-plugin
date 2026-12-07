@@ -48,10 +48,30 @@ service:
       'The collector configuration could not be parsed.'
     );
     expect(analyzeConfig(undefined).pipelines).toEqual([]);
+    expect(analyzeConfig(['unrecognized']).error).toBe(
+      'The collector configuration could not be parsed.'
+    );
+  });
+
+  it('reports malformed stages while preserving valid components', () => {
+    const result = analyzeConfig({
+      exporters: { debug: {} },
+      service: {
+        pipelines: { logs: { receivers: 'otlp', exporters: [null, '', 'debug'] } },
+      },
+    });
+
+    expect(result.pipelines[0].exporters).toEqual([{ name: 'debug', defined: true }]);
+    expect(result.warnings).toEqual([
+      'logs: expected a list of receivers.',
+      'logs: invalid component name in exporters.',
+      'logs: invalid component name in exporters.',
+    ]);
   });
 
   it('preserves an explicitly configured zero replica count', () => {
     expect(collectorReplicas(0, { replicas: 3 })).toBe(0);
     expect(collectorReplicas(undefined, { replicas: 3 })).toBe(3);
+    expect(collectorReplicas(undefined)).toBeUndefined();
   });
 });
