@@ -15,7 +15,16 @@ spec:
       annotations:
         instrumentation.opentelemetry.io/inject-python: demo
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: app
           image: python:3.13-slim
           command: [python, -m, http.server, '8080']
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+              ephemeral-storage: 32Mi
+            limits:
+              memory: 128Mi
+              ephemeral-storage: 64Mi

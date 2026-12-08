@@ -45,7 +45,7 @@ try {
   await page.goto(collectors.replace(/\/collectors$/, '/instrumentation'));
   await page.locator('.otel tbody').getByRole('link', { name: 'demo', exact: true }).click();
   await page.getByRole('heading', { name: 'SDK configuration', exact: true }).waitFor();
-  await page.getByText('http://demo-collector:4318', { exact: true }).waitFor();
+  await page.getByText(/^http:\/\/demo-collector:4318$/).waitFor();
 
   await page.goto(collectors.replace(/\/collectors$/, '/target-allocators'));
   await page.locator('.otel tbody').getByRole('link', { name: 'scrape', exact: true }).click();
