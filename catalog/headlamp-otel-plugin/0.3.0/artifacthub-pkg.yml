@@ -1,0 +1,73 @@
+version: 0.3.0
+name: headlamp-otel-plugin
+displayName: OpenTelemetry Operator
+category: monitoring-logging
+description: Troubleshoot OpenTelemetry workload injection, collectors, and
+  Service backends in Headlamp
+license: Apache-2.0
+homeURL: https://github.com/ahmershahdev/headlamp-otel-plugin
+logoURL: https://raw.githubusercontent.com/ahmershahdev/headlamp-otel-plugin/v0.3.0/assets/logo.png
+createdAt: 2026-12-08T13:58:15.680Z
+keywords:
+  - headlamp
+  - kubernetes
+  - opentelemetry
+  - otlp
+  - monitoring-logging
+maintainers:
+  - name: ahmershahdev
+    email: support@ahmershah.dev
+links:
+  - name: Documentation
+    url: https://github.com/ahmershahdev/headlamp-otel-plugin/wiki
+  - name: Troubleshooting guide
+    url: https://github.com/ahmershahdev/headlamp-otel-plugin/wiki/Troubleshoot-telemetry
+  - name: Release notes
+    url: https://github.com/ahmershahdev/headlamp-otel-plugin/releases/tag/v0.3.0
+  - name: Report an issue
+    url: https://github.com/ahmershahdev/headlamp-otel-plugin/issues
+  - name: Security policy
+    url: https://github.com/ahmershahdev/headlamp-otel-plugin/security/policy
+  - name: Maintainer website
+    url: https://ahmershah.dev
+screenshots:
+  - title: Cluster health
+    url: https://raw.githubusercontent.com/ahmershahdev/headlamp-otel-plugin/v0.3.0/assets/screenshots/cluster-health.png
+  - title: Per-signal OTLP destinations
+    url: https://raw.githubusercontent.com/ahmershahdev/headlamp-otel-plugin/v0.3.0/assets/screenshots/troubleshooting.png
+  - title: Collector pipelines
+    url: https://raw.githubusercontent.com/ahmershahdev/headlamp-otel-plugin/v0.3.0/assets/screenshots/pipelines.png
+install: |-
+  In Headlamp Desktop, open **Plugin Catalog**, clear **Only official plugins**, and install **OpenTelemetry Operator**. Select your cluster and open **OpenTelemetry** in the sidebar.
+
+  [Manual installation and permissions](https://github.com/ahmershahdev/headlamp-otel-plugin/wiki/Install-and-run)
+annotations:
+  headlamp/plugin/archive-url: https://github.com/ahmershahdev/headlamp-otel-plugin/releases/download/v0.3.0/headlamp-otel-plugin-0.3.0.tar.gz
+  headlamp/plugin/archive-checksum: sha256:d59ef3309a237d029da6a8a560e1e19981e0aae5f051a146a06575fcf9f02c9c
+changes:
+  - kind: added
+    description: Cluster health groups findings by cluster and namespace, with issue
+      filters and direct workload links.
+    links:
+      - name: Cluster health
+        url: https://github.com/ahmershahdev/headlamp-otel-plugin/pull/33
+  - kind: added
+    description: The workload path checks destinations for traces, metrics, and
+      logs, plus Service ports and EndpointSlice readiness.
+    links:
+      - name: OTLP destinations and backends
+        url: https://github.com/ahmershahdev/headlamp-otel-plugin/pull/32
+  - kind: added
+    description: The kind demo includes three reproducible faults and repeats five
+      browser journeys with a read-only Kubernetes identity.
+    links:
+      - name: Demo incidents
+        url: https://github.com/ahmershahdev/headlamp-otel-plugin/pull/31
+      - name: Read-only browser journeys
+        url: https://github.com/ahmershahdev/headlamp-otel-plugin/pull/34
+  - kind: changed
+    description: The Artifact Hub listing includes installation, permissions,
+      supported workflows, verified screenshots, and support links.
+    links:
+      - name: Release and package documentation
+        url: https://github.com/ahmershahdev/headlamp-otel-plugin/pull/37
