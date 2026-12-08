@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   pull_request:
   push:
-    branches: [main, 'feat/**']
+    branches: [main]
     tags: ['v*']
 
 permissions:
@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm audit --audit-level=moderate
       - run: npm run lint
       - run: npm run tsc
@@ -41,7 +41,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install kind
         run: |
-          curl --fail --location --retry 3 https://github.com/kubernetes-sigs/kind/releases/download/v0.31.0/kind-linux-amd64 --output "$RUNNER_TEMP/kind"
+          curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' https://github.com/kubernetes-sigs/kind/releases/download/v0.31.0/kind-linux-amd64 --output "$RUNNER_TEMP/kind"
+          printf '%s  %s\n' 'eb244cbafcc157dff60cf68693c14c9a75c4e6e6fedaf9cd71c58117cb93e3fa' "$RUNNER_TEMP/kind" | sha256sum --check
           chmod +x "$RUNNER_TEMP/kind"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Verify the Operator demo
@@ -60,7 +61,7 @@ jobs:
           $collectors = ./demo/headlamp.ps1
           $browser = Join-Path $env:RUNNER_TEMP 'headlamp-browser'
           $screenshots = Join-Path $env:RUNNER_TEMP 'headlamp-demo'
-          npm install --prefix $browser --no-save --no-audit --no-fund playwright@1.56.1
+          npm install --prefix $browser --ignore-scripts --no-save --no-audit --no-fund playwright@1.56.1
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node demo/verify-headlamp.mjs $collectors $screenshots $browser
       - uses: actions/upload-artifact@v4
@@ -84,7 +85,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run build
       - run: npm run package
       - run: node scripts/release-metadata.mjs
