@@ -34,11 +34,18 @@ try {
 
   await page.getByRole('button', { name: 'Troubleshoot instrumented (python)' }).click();
   await page.getByRole('heading', { name: 'Troubleshooting instrumented' }).waitFor();
-  await page
-    .getByRole('region', { name: 'OTLP endpoints' })
+  const otlp = page.getByRole('region', { name: 'OTLP endpoints' });
+  const traces = otlp.getByRole('row').filter({
+    has: page.getByRole('cell', { name: 'traces', exact: true }),
+  });
+  await traces.getByText('Pod environment', { exact: true }).waitFor();
+  await traces.getByText('demo-collector:4318', { exact: true }).waitFor();
+  await otlp
     .getByRole('row')
-    .filter({ has: page.getByRole('cell', { name: 'traces', exact: true }) })
-    .getByText('Pod environment', { exact: true })
+    .filter({
+      has: page.getByRole('cell', { name: 'logs', exact: true }),
+    })
+    .getByText('OTLP disabled', { exact: true })
     .waitFor();
   await page
     .locator('section')

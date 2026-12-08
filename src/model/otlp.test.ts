@@ -12,6 +12,78 @@ function row(subject: Partial<Subject>) {
 }
 
 describe('workloadEndpoints', () => {
+  it('reads the Go agent container and honors the workload template before admission', () => {
+    const go = row({
+      annotations: { 'instrumentation.opentelemetry.io/inject-go': 'agent' },
+      containers: [
+        { name: 'app', env: [{ name: 'OTEL_EXPORTER_OTLP_ENDPOINT', value: 'app:4318' }] },
+        {
+          name: 'opentelemetry-auto-instrumentation',
+          env: [{ name: 'OTEL_EXPORTER_OTLP_ENDPOINT', value: 'go-agent:4318' }],
+        },
+      ],
+    });
+    const template = row({
+      kind: 'Deployment',
+      containers: [
+        { name: 'app', env: [{ name: 'OTEL_EXPORTER_OTLP_ENDPOINT', value: 'template:4318' }] },
+      ],
+    });
+    expect(workloadEndpoints(go)[0]).toMatchObject({
+      source: 'Pod environment',
+      target: { name: 'go-agent' },
+    });
+    expect(workloadEndpoints(template)[0]).toMatchObject({
+      source: 'Workload template',
+      target: { name: 'template' },
+    });
+  });
+
+  it('supports namespace container defaults, init containers, and non-Kubernetes endpoints', () => {
+    const sdk = row({
+      annotations: { 'instrumentation.opentelemetry.io/inject-sdk': 'demo' },
+      initContainers: [
+        {
+          name: 'setup',
+          env: [{ name: 'OTEL_EXPORTER_OTLP_ENDPOINT', value: 'https://collector.example.org' }],
+        },
+      ],
+    });
+    expect(
+      workloadEndpoints({
+        ...sdk,
+        namespaceAnnotations: { 'instrumentation.opentelemetry.io/container-names': 'setup' },
+      })[0]
+    ).toMatchObject({ source: 'Pod environment', state: 'external' });
+    expect(workloadEndpoints(row({}))[0]).toMatchObject({ state: 'unconfigured' });
+  });
+
+  it('uses the Apache HTTPD settings and treats variable substitution as runtime configuration', () => {
+    const apache = row({
+      annotations: { 'instrumentation.opentelemetry.io/inject-apache-httpd': 'demo' },
+    });
+    const nginx = row({
+      annotations: {
+        'instrumentation.opentelemetry.io/inject-nginx': 'demo',
+        'instrumentation.opentelemetry.io/inject-nginx-container-names': 'nginx',
+      },
+      containers: [
+        {
+          name: 'nginx',
+          env: [{ name: 'OTEL_EXPORTER_OTLP_ENDPOINT', value: 'otlp-$(NODE):4318' }],
+        },
+      ],
+    });
+    expect(
+      workloadEndpoints(apache, {
+        apacheHttpd: { env: [{ name: 'OTEL_EXPORTER_OTLP_ENDPOINT', value: 'apache:4318' }] },
+      })[0].target?.name
+    ).toBe('apache');
+    expect(workloadEndpoints(nginx)[0]).toMatchObject({
+      state: 'unresolved',
+      source: 'Pod environment',
+    });
+  });
   it('prefers signal overrides, then the workload, language, and Instrumentation defaults', () => {
     const app: Container = {
       name: 'app',

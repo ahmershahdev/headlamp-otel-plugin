@@ -100,6 +100,15 @@ describe('inspectService', () => {
       total: 1,
     });
   });
+
+  it('supports a host-only destination and an EndpointSlice port with no explicit number', () => {
+    const hostOnly = { ...target, port: undefined };
+    expect(
+      inspectService(hostOnly, { ports: [{ port: 4318 }] }, [
+        { ports: [{ port: null }], endpoints: [{ addresses: ['10.0.0.1'] }] },
+      ])
+    ).toEqual({ state: 'ready', ready: 1, total: 1 });
+  });
 });
 
 describe('findCollectorOwner', () => {
