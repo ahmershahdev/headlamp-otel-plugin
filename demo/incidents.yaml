@@ -10,7 +10,7 @@ metadata:
   namespace: otel-demo-incidents
 spec:
   exporter:
-    endpoint: http://demo-collector.otel-demo.svc:9999
+    endpoint: https://demo-collector.otel-demo.svc:9999
 ---
 apiVersion: opentelemetry.io/v1alpha1
 kind: Instrumentation
@@ -19,7 +19,7 @@ metadata:
   namespace: otel-demo-incidents
 spec:
   exporter:
-    endpoint: http://empty-collector:4318
+    endpoint: https://empty-collector:4318
 ---
 apiVersion: v1
 kind: Service
