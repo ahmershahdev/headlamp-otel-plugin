@@ -7,6 +7,7 @@ import { DataTable, Notice, Page } from './Layout';
 import { useWorkloadMap } from './Workloads';
 
 const { Service, EndpointSlice } = K8s.ResourceClasses;
+const compareNames = (first: string, second: string) => first.localeCompare(second);
 
 function NamespaceIssues({ name, issues }: { name: string; issues: HealthIssue[] }) {
   return (
@@ -83,14 +84,14 @@ export function ClusterHealth() {
     ]
   );
 
-  const clusters = [...new Set(rows.map(row => row.cluster))].sort();
+  const clusters = [...new Set(rows.map(row => row.cluster))].sort(compareNames);
   const namespaces = [
     ...new Set(
       rows
         .filter(row => !cluster || row.cluster === cluster)
         .map(row => row.subject.metadata.namespace)
     ),
-  ].sort();
+  ].sort(compareNames);
   const groups = new Map<string, HealthIssue[]>();
   for (const issue of issues) {
     const { workload } = issue;
@@ -155,7 +156,7 @@ export function ClusterHealth() {
       {!waiting && !groups.size && (
         <Notice>No issues match the selected filters for visible workloads.</Notice>
       )}
-      {[...groups.keys()].sort().map(name => (
+      {[...groups.keys()].sort(compareNames).map(name => (
         <NamespaceIssues key={name} name={name} issues={groups.get(name)} />
       ))}
     </Page>
