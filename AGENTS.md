@@ -37,6 +37,8 @@ Check the API versions and fields against the operator's current CRDs and docs b
 
 Out of scope: editing resources from the plugin (read-only first), metrics/traces dashboards.
 
+The troubleshooting flow includes per-signal OTLP destinations, Service port and EndpointSlice checks, and a cluster health view. Use the incident fixtures for live verification. The kind job repeats the browser journeys with a read-only Kubernetes identity and saves the results in the `headlamp-demo` artifact.
+
 ## Stack and layout
 
 - Scaffold with the official tool: `npx --yes @kinvolk/headlamp-plugin create headlamp-otel-plugin`, then move the

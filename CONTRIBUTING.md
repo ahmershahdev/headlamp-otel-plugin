@@ -10,3 +10,7 @@ Use Node.js 22 and run `npm ci` from the repository root. Run `npm start` with a
 Prefer readable names and straightforward control flow. Add a comment only when it explains an important constraint, trade-off, or decision that the code cannot communicate on its own. Remove redundant comments that restate behavior.
 
 Keep the plugin read-only and use the Headlamp SDK for all cluster access. Keep parsing and analysis independent of React.
+
+For changes to cluster reads, routes, filters, or diagnostics, run the [read-only browser checks](README.md#repeat-the-read-only-browser-checks). CI exercises the healthy workload and all three incident fixtures in fresh Chrome sessions. Start debugging with `user-journeys.json` in the `headlamp-demo` artifact. Failed sessions include screenshots and Playwright traces.
+
+For project questions, email [support@ahmershah.dev](mailto:support@ahmershah.dev). The owner's website is [ahmershah.dev](https://ahmershah.dev).

@@ -1,7 +1,12 @@
 {
   "name": "headlamp-otel-plugin",
   "version": "0.2.1",
-  "description": "Inspect OpenTelemetry Operator resources in Headlamp",
+  "description": "Troubleshoot OpenTelemetry workload injection, collectors, and Service backends in Headlamp",
+  "author": {
+    "name": "ahmershahdev",
+    "url": "https://ahmershah.dev",
+    "email": "support@ahmershah.dev"
+  },
   "scripts": {
     "start": "headlamp-plugin start",
     "build": "headlamp-plugin build",
