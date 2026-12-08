@@ -49,6 +49,7 @@ function Install-DemoManifest {
 
 Install-DemoManifest resources.yaml
 Install-DemoManifest workload.yaml
+Install-DemoManifest incidents.yaml
 
 Invoke-DemoKubectl -n otel-demo rollout status deployment/demo-collector --timeout=240s
 Invoke-DemoKubectl -n otel-demo rollout status deployment/instrumented --timeout=240s
@@ -73,5 +74,21 @@ if (!(Test-DemoInjection)) {
 
 $allocators = Invoke-DemoKubectl -n otel-demo get targetallocators -o name
 if (!$allocators) { throw 'Expected a standalone TargetAllocator created by the Operator' }
+
+Invoke-DemoKubectl -n otel-demo-incidents wait --for=condition=Ready pod/broken-port pod/missing-injection pod/no-ready-backends --timeout=180s
+$incidentPods = Invoke-DemoKubectl -n otel-demo-incidents get pods -o json | ConvertFrom-Json
+foreach ($pod in $incidentPods.items) {
+  $injected = [bool]($pod.spec.initContainers.name -match '^opentelemetry-auto-instrumentation')
+  switch ($pod.metadata.name) {
+    'missing-injection' { if ($injected) { throw 'Expected missing-injection to have no Python init container' } }
+    { $_ -in 'broken-port', 'no-ready-backends' } {
+      if (!$injected) { throw "Expected an injected Python init container on $_" }
+    }
+  }
+}
+$collectorService = Invoke-DemoKubectl -n otel-demo get service/demo-collector -o json | ConvertFrom-Json
+if ($collectorService.spec.ports.port -contains 9999) { throw 'Expected demo-collector to have no port 9999' }
+$emptySlices = Invoke-DemoKubectl -n otel-demo-incidents get endpointslices -l kubernetes.io/service-name=empty-collector -o json | ConvertFrom-Json
+if ($emptySlices.items.endpoints.addresses) { throw 'Expected empty-collector to have no backend addresses' }
 
 Write-Output "Demo kubeconfig: $Kubeconfig"

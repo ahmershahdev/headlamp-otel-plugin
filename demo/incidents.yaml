@@ -1,0 +1,101 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: otel-demo-incidents
+---
+apiVersion: opentelemetry.io/v1alpha1
+kind: Instrumentation
+metadata:
+  name: wrong-port
+  namespace: otel-demo-incidents
+spec:
+  exporter:
+    endpoint: http://demo-collector.otel-demo.svc:9999
+---
+apiVersion: opentelemetry.io/v1alpha1
+kind: Instrumentation
+metadata:
+  name: empty-service
+  namespace: otel-demo-incidents
+spec:
+  exporter:
+    endpoint: http://empty-collector:4318
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: empty-collector
+  namespace: otel-demo-incidents
+spec:
+  selector:
+    app: absent-collector
+  ports:
+    - name: otlp-http
+      port: 4318
+      targetPort: 4318
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: broken-port
+  namespace: otel-demo-incidents
+  annotations:
+    instrumentation.opentelemetry.io/inject-python: wrong-port
+spec:
+  automountServiceAccountToken: false
+  containers:
+    - name: app
+      image: python:3.13-slim
+      command: [python, -m, http.server, '8080']
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+          ephemeral-storage: 32Mi
+        limits:
+          memory: 128Mi
+          ephemeral-storage: 64Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: missing-injection
+  namespace: otel-demo-incidents
+  annotations:
+    instrumentation.opentelemetry.io/inject-python: absent-instrumentation
+spec:
+  automountServiceAccountToken: false
+  containers:
+    - name: app
+      image: python:3.13-slim
+      command: [python, -m, http.server, '8080']
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+          ephemeral-storage: 32Mi
+        limits:
+          memory: 128Mi
+          ephemeral-storage: 64Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-ready-backends
+  namespace: otel-demo-incidents
+  annotations:
+    instrumentation.opentelemetry.io/inject-python: empty-service
+spec:
+  automountServiceAccountToken: false
+  containers:
+    - name: app
+      image: python:3.13-slim
+      command: [python, -m, http.server, '8080']
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+          ephemeral-storage: 32Mi
+        limits:
+          memory: 128Mi
+          ephemeral-storage: 64Mi
