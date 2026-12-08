@@ -1,10 +1,11 @@
 import './theme.css';
 import { registerRoute, registerSidebarEntry } from '@kinvolk/headlamp-plugin/lib';
 import { AllocatorDetail, AllocatorList } from './components/Allocators';
+import { ClusterHealth } from './components/ClusterHealth';
 import { CollectorDetail, CollectorList } from './components/Collectors';
 import { InstrumentationDetail, InstrumentationList } from './components/Instrumentations';
 import { Workloads } from './components/Workloads';
-import { allocatorRoute, collectorRoute, instrumentationRoute } from './routes';
+import { allocatorRoute, collectorRoute, instrumentationRoute, workloadsRoute } from './routes';
 
 const parent = 'otel';
 const base = '/opentelemetry';
@@ -32,7 +33,8 @@ const pages = [
     list: InstrumentationList,
     details: { name: instrumentationRoute, component: InstrumentationDetail },
   },
-  { name: 'otelWorkloads', label: 'Workload map', path: 'workloads', list: Workloads },
+  { name: workloadsRoute, label: 'Workload map', path: 'workloads', list: Workloads },
+  { name: 'otelClusterHealth', label: 'Cluster health', path: 'health', list: ClusterHealth },
   {
     name: 'otelTargetAllocators',
     label: 'Target allocators',
