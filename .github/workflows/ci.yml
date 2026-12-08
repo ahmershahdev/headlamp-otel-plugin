@@ -55,20 +55,23 @@ jobs:
         with:
           name: plugin-bundle
           path: dist
-      - name: Open the live plugin in Chrome
+      - name: Repeat read-only user journeys in Chrome
         shell: pwsh
         run: |
-          $collectors = ./demo/headlamp.ps1
+          $collectors = ./demo/headlamp.ps1 -ReadOnly
           $browser = Join-Path $env:RUNNER_TEMP 'headlamp-browser'
           $screenshots = Join-Path $env:RUNNER_TEMP 'headlamp-demo'
           npm install --prefix $browser --ignore-scripts --no-save --no-audit --no-fund playwright@1.56.1
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          node demo/verify-headlamp.mjs $collectors $screenshots $browser
+          node demo/verify-headlamp.mjs $collectors $screenshots $browser 3
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: headlamp-demo
-          path: ${{ runner.temp }}/headlamp-demo/*.png
+          path: |
+            ${{ runner.temp }}/headlamp-demo/*.png
+            ${{ runner.temp }}/headlamp-demo/*.zip
+            ${{ runner.temp }}/headlamp-demo/*.json
       - name: Report Headlamp logs
         if: failure()
         run: docker logs headlamp-otel-demo-ui || true
