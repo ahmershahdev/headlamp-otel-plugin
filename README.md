@@ -1,5 +1,7 @@
 # Headlamp OpenTelemetry plugin
 
+<img src="assets/logo.png" alt="Three telemetry lanes joining at an exporter endpoint" width="104">
+
 Use this read-only [Headlamp](https://headlamp.dev) plugin to find where an application's OpenTelemetry setup needs attention. In **OpenTelemetry / Workload map**, find your workload and select **Open path**. Check whether its pods were instrumented, then inspect the configured collector Service, pipeline exporters, pod readiness, and Operator events. Check your telemetry backend separately to confirm delivery.
 
 - **Collectors** show mode, configured replicas, readiness, and a pipeline graph with one lane per signal pipeline. The plugin reads `v1beta1` and falls back to `v1alpha1` on older Operators.
