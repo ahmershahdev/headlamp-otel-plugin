@@ -4,6 +4,7 @@ displayName: OpenTelemetry Operator
 description: Inspect OpenTelemetry Operator resources in Headlamp
 license: Apache-2.0
 homeURL: https://github.com/ahmershahdev/headlamp-otel-plugin
+logoURL: https://github.com/ahmershahdev/headlamp-otel-plugin/raw/main/assets/logo.png
 createdAt: 2026-12-08T11:44:31.571Z
 annotations:
   headlamp/plugin/archive-url: https://github.com/ahmershahdev/headlamp-otel-plugin/releases/download/v0.2.1/headlamp-otel-plugin-0.2.1.tar.gz

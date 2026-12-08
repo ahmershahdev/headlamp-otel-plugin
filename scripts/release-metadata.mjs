@@ -21,6 +21,7 @@ const metadata = {
   description: pkg.description,
   license: pkg.license,
   homeURL: repository,
+  logoURL: `${repository}/raw/main/assets/logo.png`,
   createdAt: new Date().toISOString(),
   annotations: {
     'headlamp/plugin/archive-url': `${repository}/releases/download/${expected}/${archive}`,
