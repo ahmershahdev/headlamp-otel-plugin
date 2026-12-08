@@ -1,21 +1,55 @@
-# Headlamp OpenTelemetry plugin
+<p align="center">
+  <img src="assets/logo.png" alt="Headlamp OpenTelemetry plugin logo" width="120">
+</p>
 
-<img src="assets/logo.png" alt="Three telemetry lanes joining at an exporter endpoint" width="104">
+<h1 align="center">Headlamp OpenTelemetry Plugin</h1>
 
-Use this read-only plugin to find where an application's OpenTelemetry setup needs attention. In Headlamp, start in **OpenTelemetry → Cluster health** to find issues by cluster, namespace, and reason. Open a workload path or find one directly in **Workload map**. Check injection evidence, OTLP destinations, Service backends, collector pipelines, pod readiness, and Operator events. Use your telemetry backend to confirm delivery. [Headlamp](https://headlamp.dev)
+<p align="center">Diagnose OpenTelemetry configuration and workload instrumentation in Kubernetes through Headlamp.</p>
 
-- **Collectors** show mode, configured replicas, readiness, and a pipeline graph with one lane per signal pipeline. The plugin reads `v1beta1` and falls back to `v1alpha1` on older Operators.
-- **Instrumentation** shows the exporter endpoint, propagation, and sampling configuration. The workload map connects injection annotations to Instrumentation resources and reports observed pod injection evidence.
-- **Diagnostics** show unused and undefined components, pipelines without exporters, unready collector pods, and relevant Operator events.
-- **Target allocators** show the settings embedded in a collector and standalone `TargetAllocator` resources where the installed Operator serves them.
-- **OTLP endpoints** show separate destinations for traces, metrics, and logs. The view uses visible pod settings, workload templates, and Instrumentation defaults, and marks values supplied at runtime as unresolved. For Kubernetes Services, it checks the exposed port and ready EndpointSlice backends.
-- **Cluster health** groups affected workloads by cluster and namespace. Filter by issue and open a direct link to the workload path.
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#run-the-demo">Run the demo</a> ·
+  <a href="https://github.com/ahmershahdev/headlamp-otel-plugin/wiki">Wiki</a> ·
+  <a href="https://artifacthub.io/packages/headlamp/headlamp-otel-plugin/headlamp-otel-plugin">Artifact Hub</a>
+</p>
+
+## What you can inspect
+
+Start in **OpenTelemetry → Cluster health** to filter issues by cluster, namespace, and reason. Open a result to follow a workload from its injection annotation to its configured OTLP destinations, collector, and pipelines. The plugin uses your existing Headlamp Kubernetes permissions and reads cluster resources without modifying them.
+
+[![Cluster health filters showing a workload whose collector Service has zero ready backends](assets/screenshots/cluster-health.png)](https://github.com/ahmershahdev/headlamp-otel-plugin/wiki/Live-demo-screenshots)
+
+| View | What it shows |
+| --- | --- |
+| **Cluster health** | Injection, Instrumentation, and Service issues across visible workloads, with a link to each workload path |
+| **Workload map** | Injection requests, the resolved Instrumentation, and evidence from visible pods |
+| **Open path** | OTLP destinations by signal, the configuration source, matched Service ports, ready EndpointSlice backends, and collector ownership |
+| **Collectors** | Mode, replicas, readiness, age, pipeline graphs, configuration warnings, and Operator events |
+| **Instrumentation** | Exporter endpoint, propagators, and sampler |
+| **Target allocators** | Embedded collector settings and standalone TargetAllocator resources where the API is served |
+
+<details>
+<summary>More screenshots</summary>
+
+**Per-signal workload path.** Traces and metrics use the demo Service. The workload disables OTLP logs.
+
+![Workload path with three signal rows and their sources](assets/screenshots/troubleshooting.png)
+
+**Collector pipelines.** The traces lane goes through a batch processor. The metrics lane has no configured processor.
+
+![Collector detail showing traces and metrics pipeline lanes](assets/screenshots/pipelines.png)
+
+</details>
+
+The screenshots come from the verified read-only Chrome run against the kind demo. [Screenshot gallery](https://github.com/ahmershahdev/headlamp-otel-plugin/wiki/Live-demo-screenshots) · [CI run](https://github.com/ahmershahdev/headlamp-otel-plugin/actions/runs/48066201980)
 
 ## Install
 
-In Headlamp Desktop, open **Plugin Catalog**, turn off **Only official plugins**, and search for **OpenTelemetry Operator**. You can also find the package on [Artifact Hub](https://artifacthub.io/packages/headlamp/headlamp-otel-plugin/headlamp-otel-plugin).
+1. In Headlamp Desktop, open **Plugin Catalog** and clear **Only official plugins**.
+2. Search for **OpenTelemetry Operator** and install the plugin.
+3. Open **OpenTelemetry** in the cluster sidebar.
 
-Artifact Hub serves tagged releases. To try the current source on `main`, run the kind demo below or build and package the plugin with Node.js 22.
+The catalog distributes tagged releases. Package the current source from `main` with Node.js 22 to try the latest changes. [Artifact Hub listing](https://artifacthub.io/packages/headlamp/headlamp-otel-plugin/headlamp-otel-plugin)
 
 ```sh
 npm ci
@@ -23,13 +57,11 @@ npm run build
 npm run package
 ```
 
-Extract the archive into the plugin directory for your Headlamp installation, then restart Headlamp. For development, enable **Load development plugins** in Headlamp Desktop under **Settings → Plugins → Advanced**, then run `npm start`. See the [Headlamp plugin installation guide](https://headlamp.dev/docs/latest/development/plugins/building/#manual-installation) for the plugin directory on your platform.
-
-Cluster permissions must allow `get`, `list`, and `watch` for the OpenTelemetry resources. The workload map uses namespaces, pods, deployments, stateful sets, daemon sets, replica sets, jobs, and cron jobs. The path and health views read Services and EndpointSlices. Collector diagnostics also use events. Headlamp's selected clusters and allowed namespace settings apply. When reads fail, the health view marks its results incomplete.
+Extract the archive into the Headlamp plugin directory and restart Headlamp. The install guide also lists the required Kubernetes resource permissions. [Installation and permissions](https://github.com/ahmershahdev/headlamp-otel-plugin/wiki/Install-and-run) · [Headlamp manual installation](https://headlamp.dev/docs/latest/development/plugins/building/#manual-installation)
 
 ## Run the demo
 
-Install Node.js 22, PowerShell, Docker, kind, and kubectl, then run from the repository root.
+With Node.js 22, PowerShell, Docker, kind, and kubectl available, run these commands from the repository root.
 
 ```powershell
 npm ci
@@ -39,19 +71,19 @@ $collectors = ./demo/headlamp.ps1 -ReadOnly
 $collectors
 ```
 
-Open the printed collector URL on `127.0.0.1`. The scripts create the `headlamp-otel-demo` cluster, write `demo/kubeconfig`, and launch Headlamp with a short-lived reader token. You can also add the kubeconfig to Headlamp Desktop for manual exploration.
+Open the printed localhost URL. Use **Workload map** to follow `otel-demo/instrumented` through a healthy collector Service, then filter **Cluster health** to `otel-demo-incidents` to diagnose these fixtures.
 
-In `otel-demo`, open **Workload map** and follow `instrumented` to its collector and ready backend. In **Cluster health**, select the `otel-demo-incidents` namespace to explore these fixtures.
-
-| Workload | What to look for |
+| Workload | Expected finding |
 | --- | --- |
-| `broken-port` | The destination specifies port `9999`, which the collector Service does not expose. |
+| `broken-port` | The Service does not expose configured port `9999`. |
 | `missing-injection` | The named Instrumentation is unavailable and the pod has no injection evidence. |
-| `no-ready-backends` | The Service exposes the OTLP port and has zero ready EndpointSlice backends. |
+| `no-ready-backends` | The Service has zero ready EndpointSlice backends for the selected port. |
+
+Stop the UI with `docker stop headlamp-otel-demo-ui`. The wiki covers cleanup, reader-token renewal, and fixes for common setup problems. [Demo guide](https://github.com/ahmershahdev/headlamp-otel-plugin/wiki/Install-and-run)
 
 ### Repeat the read-only browser checks
 
-With Chrome installed and the reader demo running, use the collector URL saved in `$collectors`.
+With Chrome installed and the reader demo still running, reuse the collector URL saved in `$collectors`.
 
 ```powershell
 $browser = Join-Path ([IO.Path]::GetTempPath()) 'headlamp-otel-browser'
@@ -59,20 +91,29 @@ npm install --prefix $browser --ignore-scripts --no-save playwright@1.56.1
 node demo/verify-headlamp.mjs $collectors demo/.headlamp/journeys $browser 3
 ```
 
-The runner repeats five user journeys in three fresh browser contexts across two viewport sizes. It saves `user-journeys.json`, screenshots, and a Playwright trace for any failed round. CI runs the same test and uploads the report in the `headlamp-demo` artifact. [Verified example run](https://github.com/ahmershahdev/headlamp-otel-plugin/actions/runs/48064120019)
+The runner repeats five journeys in three fresh browser contexts at two viewport sizes. It saves `user-journeys.json`, screenshots, and a Playwright trace for each failed round. CI publishes them as the `headlamp-demo` artifact. [Browser report and screenshots](https://github.com/ahmershahdev/headlamp-otel-plugin/actions/runs/48066201980/artifacts/16169307987)
 
-Stop Headlamp with `docker stop headlamp-otel-demo-ui`. Start it again with `-ReadOnly` when the reader token expires. The [project wiki](https://github.com/ahmershahdev/headlamp-otel-plugin/wiki) covers setup and troubleshooting.
+## How it works
 
-## Release
+```mermaid
+flowchart LR
+    UI["Headlamp plugin views"] --> SDK["Headlamp Kubernetes client"]
+    SDK --> API["Kubernetes API"]
+    API --> K8S["Workloads, Pods, Services, EndpointSlices"]
+    API --> OTEL["OpenTelemetry Operator resources"]
+    K8S --> Model["TypeScript analysis"]
+    OTEL --> Model
+    Model --> UI
+```
 
-CI verifies lint, types, tests, the bundle, and the kind demo. A pushed version tag matching `package.json` creates a GitHub release containing the plugin archive and checksum-backed `artifacthub-pkg.yml`. Artifact Hub indexes the metadata in `catalog/headlamp-otel-plugin/<version>/artifacthub-pkg.yml` on `main`.
+The plugin reports visible configuration and pod evidence. Use collector logs and your telemetry backend to confirm signal delivery. [Architecture and resource ERD](https://github.com/ahmershahdev/headlamp-otel-plugin/wiki/Architecture-and-resource-model) · [Troubleshooting workflow](https://github.com/ahmershahdev/headlamp-otel-plugin/wiki/Troubleshoot-telemetry)
 
-## Project policies
+## Contribute and verify
 
-[Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Apache-2.0 license](LICENSE)
+CI checks lint, types, unit and component tests, packaging, and the live kind demo. Changes to `main` go through a pull request and squash merge. The release workflow packages matching Git tags, and Artifact Hub indexes the versioned metadata under `catalog/`. [Contributing](CONTRIBUTING.md) · [CI runs](https://github.com/ahmershahdev/headlamp-otel-plugin/actions) · [Releases](https://github.com/ahmershahdev/headlamp-otel-plugin/releases)
 
-[Documentation index](llms.txt) · [Full project reference](llms-full.txt)
+## Documentation and support
 
-## Owner and support
-
-[Owner website](https://ahmershah.dev) · [support@ahmershah.dev](mailto:support@ahmershah.dev)
+- [GitHub Wiki](https://github.com/ahmershahdev/headlamp-otel-plugin/wiki) · [Documentation index](llms.txt) · [Full project reference](llms-full.txt)
+- [Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Apache-2.0 license](LICENSE)
+- [Owner website](https://ahmershah.dev) · [support@ahmershah.dev](mailto:support@ahmershah.dev)

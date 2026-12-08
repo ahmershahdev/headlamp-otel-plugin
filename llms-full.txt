@@ -1,19 +1,40 @@
-# Headlamp OpenTelemetry plugin
+# Headlamp OpenTelemetry Plugin
 
-> Operational and development reference for the read-only Headlamp OpenTelemetry plugin.
+> Operational and development reference for a read-only Kubernetes plugin for Headlamp.
 
-## What the plugin reads
+## Purpose and scope
 
-- **Collectors** reads OpenTelemetryCollector resources in `opentelemetry.io/v1beta1` and supports `v1alpha1` on older Operators. Collector details show readiness, ordered signal pipelines, configuration warnings, Operator events, and target allocator settings.
-- **Instrumentation** reads `opentelemetry.io/v1alpha1` resources. **Workload map** resolves supported injection annotations and checks visible pods for language-specific injection evidence.
-- **Open path** displays configured OTLP destinations by signal. A per-signal variable takes precedence over the common endpoint. The resolver reads visible pod settings or the template, then Instrumentation language settings, shared environment, and the exporter endpoint. Values supplied through runtime references are marked unresolved. Endpoint credentials and query parameters are omitted from the destination display.
-- The Service view matches TCP ports and checks ready EndpointSlice backends. Collector ownership is matched by the Service owner reference and UID. Use the telemetry backend to confirm delivery.
-- **Cluster health** filters issues by selected cluster, namespace, and reason. A row opens the corresponding workload path. Health results account for unavailable reads and reflect the resources visible through Headlamp.
-- **Target allocators** shows standalone `opentelemetry.io/v1alpha1` TargetAllocator resources where served by the Operator.
+Open **OpenTelemetry → Cluster health** to find issues by cluster, namespace, and reason. Follow the workload link, or use **Workload map** to inspect a specific injection request. The plugin correlates visible Kubernetes objects and Operator configuration. Confirm live traffic and signal delivery in collector logs and your telemetry backend.
 
-## Install and run
+## Resources and relationships
 
-The latest tagged release is available in Headlamp Desktop's Plugin Catalog and on [Artifact Hub](https://artifacthub.io/packages/headlamp/headlamp-otel-plugin/headlamp-otel-plugin). Turn off **Only official plugins** to see third-party plugins. Build from `main` to try the current source.
+- `OpenTelemetryCollector` uses `opentelemetry.io/v1beta1` with a fallback to `v1alpha1`. The collector list shows mode, replicas, readiness, and age. One graph lane represents each configured pipeline in `spec.config.service.pipelines`. Receivers feed processors in order, then exporters. Diagnostics flag undefined and unused components, pipelines without exporters, unready collector pods, and related events.
+- `Instrumentation` uses `opentelemetry.io/v1alpha1`. Its detail view shows the exporter endpoint, propagators, and sampler. The workload map combines `instrumentation.opentelemetry.io/inject-<language>` annotations from workload templates, pods, and namespaces. A request can resolve to a config in the same namespace or an explicit `namespace/name`. The plugin follows controller owner references by UID and looks for language-specific evidence in visible pods.
+- `TargetAllocator` uses `opentelemetry.io/v1alpha1` where that API is served. The allocator view also shows the collector's embedded `spec.targetAllocator`.
+- The workload path evaluates traces, metrics, and logs separately. It uses observed pod environments, or the workload template when no matching pods are visible, with Instrumentation language settings, shared settings, and the exporter endpoint as fallbacks. A per-signal variable takes precedence over the shared OTLP endpoint. A signal can report OTLP disabled or its destination unresolved.
+- Runtime references such as `valueFrom`, variable expansion, and applicable `envFrom` inputs can leave endpoints unresolved. The plugin displays a Service host and port when it can infer one. External or unsupported destinations have no linked Service. Application-level SDK overrides require separate verification.
+- Service resolution looks up the Service by inferred DNS name within the same cluster. The plugin matches TCP ports and reads EndpointSlices labeled `kubernetes.io/service-name` in the same namespace. It deduplicates backends by target UID or addresses and excludes terminating entries from the ready count. An unambiguous Service owner reference with matching namespace, name, and UID links the collector.
+- Cluster health groups missing Instrumentation, missing injection, no observed pods, unresolved runtime endpoints, missing Services, unavailable ports, and zero ready backends. It suppresses duplicate child requests when their owner has the same request. Inaccessible reads mark results incomplete.
+
+[Architecture, resource ERD, and diagnostic sequence](https://github.com/ahmershahdev/headlamp-otel-plugin/wiki/Architecture-and-resource-model) · [Resource reference](https://github.com/ahmershahdev/headlamp-otel-plugin/wiki/Inspect-telemetry-resources)
+
+## Installation and permissions
+
+In Headlamp Desktop, open **Plugin Catalog**, clear **Only official plugins**, and install **OpenTelemetry Operator**. The catalog serves tagged packages. Build from `main` for the current source using Node.js 22, `npm ci`, `npm run build`, and `npm run package`.
+
+The plugin uses Headlamp's Kubernetes credentials and allowed namespaces. Grant `get`, `list`, and `watch` for the resources used by the views:
+
+- Core API: namespaces, pods, services, and events.
+- `apps`: deployments, replicasets, daemonsets, and statefulsets.
+- `batch`: jobs and cronjobs.
+- `discovery.k8s.io`: endpointslices.
+- `opentelemetry.io`: opentelemetrycollectors, instrumentations, and targetallocators where served.
+
+[Install and run](https://github.com/ahmershahdev/headlamp-otel-plugin/wiki/Install-and-run) · [Artifact Hub](https://artifacthub.io/packages/headlamp/headlamp-otel-plugin/headlamp-otel-plugin)
+
+## Verified demo and screenshots
+
+The demo requires Node.js 22, PowerShell, Docker, kind, and kubectl. It uses Headlamp v0.46.0 and OpenTelemetry Operator v0.164.0. The browser preview listens on localhost and uses a short-lived token for `otel-demo-reader`.
 
 ```powershell
 npm ci
@@ -23,16 +44,12 @@ $collectors = ./demo/headlamp.ps1 -ReadOnly
 $collectors
 ```
 
-The demo requires Node.js 22, PowerShell, Docker, kind, and kubectl. It uses a dedicated `headlamp-otel-demo` cluster with Headlamp v0.46.0 and OpenTelemetry Operator v0.164.0. Open the printed localhost URL and use **OpenTelemetry → Cluster health** or **Workload map**. Stop the local UI with `docker stop headlamp-otel-demo-ui`.
-
-## Incident fixtures and verification
-
-- `otel-demo/instrumented` has Python injection evidence and a ready collector Service. The demo disables the logs exporter so the path shows a per-signal override.
-- `otel-demo-incidents/broken-port` configures port `9999` on a collector Service that does not expose it.
-- `otel-demo-incidents/missing-injection` references an unavailable Instrumentation and has no injected init container.
-- `otel-demo-incidents/no-ready-backends` uses a Service with zero ready EndpointSlice backends.
-
-The kind script creates `otel-demo-reader`, a ServiceAccount with `get`, `list`, and `watch` access to the demo resources. It verifies required reads and expected denials for reading Secrets, creating pods, and patching collectors. The browser startup uses a short-lived reader token.
+| Workload | Expected result |
+| --- | --- |
+| `otel-demo/instrumented` | Python injection evidence, a ready collector Service, and OTLP logs disabled |
+| `otel-demo-incidents/broken-port` | Port `9999` is absent from the Service |
+| `otel-demo-incidents/missing-injection` | Instrumentation unavailable with zero pods showing injection evidence |
+| `otel-demo-incidents/no-ready-backends` | The Service has zero ready EndpointSlice backends |
 
 With Chrome installed and the reader demo running, repeat the browser journeys from the same PowerShell session.
 
@@ -42,15 +59,18 @@ npm install --prefix $browser --ignore-scripts --no-save playwright@1.56.1
 node demo/verify-headlamp.mjs $collectors demo/.headlamp/journeys $browser 3
 ```
 
-Each fresh browser context checks collector pipelines, Instrumentation and target allocator details, healthy workload tracing, the three incident cases, and Cluster health filters with a workload link that survives reload. Each round records its results in `user-journeys.json`. Failed rounds capture screenshots and traces. CI publishes these files under `headlamp-demo`.
+The kind job verifies allowed reads and RBAC denials for reading Secrets, creating pods, and patching collectors. Three independent browser contexts exercise collector pipelines, Instrumentation and allocators, the healthy workload, the three incidents, and Cluster health filters and direct links. The runner writes `user-journeys.json`, screenshots, and traces for failed rounds. CI uploads them as `headlamp-demo`.
 
-## Contribute
+[Live screenshot gallery](https://github.com/ahmershahdev/headlamp-otel-plugin/wiki/Live-demo-screenshots) · [Verified CI run](https://github.com/ahmershahdev/headlamp-otel-plugin/actions/runs/48066201980) · [Browser report](https://github.com/ahmershahdev/headlamp-otel-plugin/actions/runs/48066201980/artifacts/16169307987)
 
-- `src/model` contains TypeScript resource interpretation and issue detection. `src/components` contains the Headlamp views. `demo` contains kind fixtures and the repeatable browser runner.
-- Run `npm run lint`, `npm run tsc`, `npm run test:coverage`, and `npm run build`. The model coverage gate requires 100% statements, functions, and lines with at least 95% branches.
-- Use a branch and pull request for each focused change. `main` requires the `checks` job, the live `kind` job, and SonarQube. Resolve review conversations before squash merge.
+## Development
+
+- `src/model/` contains pure TypeScript for parsing, resource correlation, and diagnostics. `src/components/` contains the views. `src/resources.ts` defines the Operator resource types. `demo/` contains the kind cluster fixtures and browser runner.
+- Run `npm run lint`, `npm run tsc`, `npm run test:coverage`, and `npm run build`. Model coverage gates require 100% statements, functions, and lines and at least 95% branches.
+- Use a focused branch and PR. Required checks include the build and test job, the live kind job, and SonarCloud. Resolve review threads before squash merging.
+- The release workflow packages tags matching `package.json`. Artifact Hub reads versioned metadata in `catalog/headlamp-otel-plugin/`.
 - Read [CONTRIBUTING.md](https://raw.githubusercontent.com/ahmershahdev/headlamp-otel-plugin/main/CONTRIBUTING.md) and [AGENTS.md](https://raw.githubusercontent.com/ahmershahdev/headlamp-otel-plugin/main/AGENTS.md) for repo conventions.
 
 ## Owner and support
 
-The project owner website is [ahmershah.dev](https://ahmershah.dev). Contact [support@ahmershah.dev](mailto:support@ahmershah.dev) for support. For vulnerabilities, follow the [security policy](https://raw.githubusercontent.com/ahmershahdev/headlamp-otel-plugin/main/SECURITY.md).
+[Owner website](https://ahmershah.dev) · [support@ahmershah.dev](mailto:support@ahmershah.dev) · [Private security reporting](https://raw.githubusercontent.com/ahmershahdev/headlamp-otel-plugin/main/SECURITY.md)

@@ -48,7 +48,6 @@ type InjectionRequest = { value: string; reference?: Reference };
 
 function effectiveAnnotation(subjectValue?: string, namespaceValue?: string) {
   if (!subjectValue) return namespaceValue;
-  // The Operator interprets true as a request to use a named namespace default when available.
   if (subjectValue.toLowerCase() === 'true' && namespaceValue?.toLowerCase() !== 'false') {
     return namespaceValue || subjectValue;
   }
