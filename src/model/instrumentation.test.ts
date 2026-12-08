@@ -12,8 +12,63 @@ it('resolves explicit and unambiguous namespace references', () => {
     name: 'java',
   });
   expect(resolveReference('default', 'demo', resources)).toEqual(resources[0]);
+  expect(resolveReference('TRUE', 'demo', resources)).toEqual(resources[0]);
+  expect(resolveReference('FALSE', 'demo', resources)).toBeUndefined();
   expect(resolveReference('shared/', 'demo', resources)).toBeUndefined();
   expect(resolveReference('', 'demo', resources)).toBeUndefined();
+});
+
+it('uses the named namespace default for true and honors explicit pod choices', () => {
+  const namespace = 'demo';
+  const key = 'instrumentation.opentelemetry.io/inject-python';
+  const pods: Subject[] = ['TRUE', '', 'other', 'shared/python', 'FALSE'].map((value, index) => ({
+    kind: 'Pod',
+    metadata: { namespace, name: `pod-${index}`, uid: `pod-${index}` },
+    annotations: { [key]: value },
+    initContainers: [{ name: 'opentelemetry-auto-instrumentation-python' }],
+  }));
+  const resources = [
+    { namespace, name: 'default' },
+    { namespace, name: 'other' },
+    { namespace: 'shared', name: 'python' },
+  ];
+
+  const rows = mapInstrumentation(pods, new Map([[namespace, { [key]: 'default' }]]), resources);
+  expect(rows.map(row => row.reference)).toEqual([resources[0], ...resources]);
+  expect(rows.every(row => row.count === 1 && row.exists)).toBe(true);
+
+  const optedIn = mapInstrumentation(
+    [pods[0]],
+    new Map([[namespace, { [key]: 'FALSE' }]]),
+    [resources[0]]
+  );
+  expect(optedIn[0]).toMatchObject({ reference: resources[0], count: 1, total: 1 });
+});
+
+it('counts pods with equivalent references and excludes pods targeting another Instrumentation', () => {
+  const namespace = 'demo';
+  const key = 'instrumentation.opentelemetry.io/inject-python';
+  const workload: Subject = {
+    kind: 'StatefulSet',
+    metadata: { namespace, name: 'app', uid: 'app' },
+    annotations: { [key]: 'default' },
+  };
+  const pods: Subject[] = ['demo/default', 'other'].map((value, index) => ({
+    kind: 'Pod',
+    metadata: {
+      namespace,
+      name: `app-${index}`,
+      uid: `pod-${index}`,
+      ownerReferences: [{ kind: 'StatefulSet', name: 'app', uid: 'app', controller: true }],
+    },
+    annotations: { [key]: value },
+    initContainers: [{ name: 'opentelemetry-auto-instrumentation-python' }],
+  }));
+  const [row] = mapInstrumentation([workload, ...pods], new Map(), [
+    { namespace, name: 'default' },
+    { namespace, name: 'other' },
+  ]);
+  expect(row).toMatchObject({ count: 1, total: 2, exists: true });
 });
 
 it('honors pod overrides and follows workload ownership to injection evidence', () => {
