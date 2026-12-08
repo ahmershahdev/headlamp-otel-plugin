@@ -10,7 +10,9 @@ Use this read-only [Headlamp](https://headlamp.dev) plugin to find where an appl
 
 ## Install
 
-Build and package the plugin with Node.js 22.
+In Headlamp Desktop, open **Plugin Catalog**, turn off **Only official plugins**, and search for **OpenTelemetry Operator**. You can also find the package on [Artifact Hub](https://artifacthub.io/packages/headlamp/headlamp-otel-plugin/headlamp-otel-plugin).
+
+For a local build, install Node.js 22 and package the plugin.
 
 ```sh
 npm ci
@@ -18,9 +20,9 @@ npm run build
 npm run package
 ```
 
-Extract the archive into the plugin directory for your Headlamp installation, then restart Headlamp. For development, enable **Load development plugins** in Headlamp Desktop under **Settings ? Plugins ? Advanced**, then run `npm start`. See the [Headlamp plugin installation guide](https://headlamp.dev/docs/latest/development/plugins/building/#manual-installation) for the plugin directory on your platform.
+Extract the archive into the plugin directory for your Headlamp installation, then restart Headlamp. For development, enable **Load development plugins** in Headlamp Desktop under **Settings → Plugins → Advanced**, then run `npm start`. See the [Headlamp plugin installation guide](https://headlamp.dev/docs/latest/development/plugins/building/#manual-installation) for the plugin directory on your platform.
 
-Cluster permissions must allow `get`, `list`, and `watch` for the OpenTelemetry resources. The workload map uses namespaces, pods, deployments, stateful sets, daemon sets, replica sets, jobs, and cron jobs. Collector diagnostics also use events. Headlamp's allowed namespace settings apply.
+Cluster permissions must allow `get`, `list`, and `watch` for the OpenTelemetry resources. The workload map uses namespaces, pods, deployments, stateful sets, daemon sets, replica sets, jobs, and cron jobs. The troubleshooting view reads Services to resolve collector endpoints. Collector diagnostics also use events. Headlamp's allowed namespace settings apply.
 
 ## Run the demo
 
@@ -43,7 +45,7 @@ The script prints the collector page URL on `127.0.0.1`. Stop the browser demo w
 
 ## Release
 
-CI verifies lint, types, tests, the bundle, and the kind demo. A pushed version tag matching `package.json` creates a GitHub release containing the plugin archive and checksum-backed `artifacthub-pkg.yml`. Release metadata lives in `catalog/headlamp-otel-plugin/<version>/artifacthub-pkg.yml`. Register `https://github.com/ahmershahdev/headlamp-otel-plugin/catalog` as a [Headlamp plugins repository](https://artifacthub.io/docs/topics/repositories/headlamp-plugins/) and select the Git branch that contains the catalog.
+CI verifies lint, types, tests, the bundle, and the kind demo. A pushed version tag matching `package.json` creates a GitHub release containing the plugin archive and checksum-backed `artifacthub-pkg.yml`. Artifact Hub indexes the metadata in `catalog/headlamp-otel-plugin/<version>/artifacthub-pkg.yml` on `main`.
 
 ## Project policies
 

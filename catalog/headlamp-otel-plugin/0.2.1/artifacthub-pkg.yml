@@ -1,0 +1,10 @@
+version: 0.2.1
+name: headlamp-otel-plugin
+displayName: OpenTelemetry Operator
+description: Inspect OpenTelemetry Operator resources in Headlamp
+license: Apache-2.0
+homeURL: https://github.com/ahmershahdev/headlamp-otel-plugin
+createdAt: 2026-12-08T11:44:31.571Z
+annotations:
+  headlamp/plugin/archive-url: https://github.com/ahmershahdev/headlamp-otel-plugin/releases/download/v0.2.1/headlamp-otel-plugin-0.2.1.tar.gz
+  headlamp/plugin/archive-checksum: sha256:b7f486bd7596f997e1410dd10c69c3613e2043b792ce36d105b152139f5df2ce
