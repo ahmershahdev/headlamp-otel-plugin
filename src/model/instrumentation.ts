@@ -28,17 +28,58 @@ const languages = [
 ];
 
 export function resolveReference(value: string, namespace: string, resources: Reference[]) {
-  if (value === 'true') {
+  const normalized = value.toLowerCase();
+  if (normalized === 'true') {
     const candidates = resources.filter(resource => resource.namespace === namespace);
     return candidates.length === 1 ? candidates[0] : undefined;
   }
+  if (normalized === 'false') return undefined;
   const parts = value.split('/');
   if (parts.length === 1 && value) return { namespace, name: value };
   if (parts.length === 2 && parts.every(Boolean)) return { namespace: parts[0], name: parts[1] };
   return undefined;
 }
 
-function injected(pod: Subject, language: string, requestedLanguages: string[]) {
+type InjectionRequest = { value: string; reference?: Reference };
+
+function effectiveAnnotation(subjectValue?: string, namespaceValue?: string) {
+  if (!subjectValue) return namespaceValue;
+  // The Operator interprets true as a request to use a named namespace default when available.
+  if (subjectValue.toLowerCase() === 'true' && namespaceValue?.toLowerCase() !== 'false') {
+    return namespaceValue || subjectValue;
+  }
+  return subjectValue;
+}
+
+function injectionRequests(
+  subject: Subject,
+  namespaceAnnotations: Record<string, string> | undefined,
+  resources: Reference[]
+) {
+  const requests = new Map<string, InjectionRequest>();
+  for (const language of languages) {
+    const key = prefix + language;
+    const value = effectiveAnnotation(subject.annotations?.[key], namespaceAnnotations?.[key]);
+    const normalized = value?.toLowerCase();
+    if (value && normalized !== 'false') {
+      requests.set(language, {
+        value: normalized === 'true' ? normalized : value,
+        reference: resolveReference(value, subject.metadata.namespace, resources),
+      });
+    }
+  }
+  return requests;
+}
+
+function sameRequest(first: InjectionRequest, second: InjectionRequest) {
+  if (!first.reference && !second.reference) return first.value === second.value;
+  return (
+    first.reference?.namespace === second.reference?.namespace &&
+    first.reference?.name === second.reference?.name
+  );
+}
+
+function injected(pod: Subject, language: string, hasSingleLanguage: boolean) {
   if (language === 'sdk') return false;
   const base = 'opentelemetry-auto-instrumentation';
   const containers = language === 'go' ? pod.containers : pod.initContainers;
@@ -47,7 +88,7 @@ function injected(pod: Subject, language: string, requestedLanguages: string[]) 
     return (
       name === languageName ||
       name.startsWith(`${languageName}-`) ||
-      (name === base && requestedLanguages.length === 1)
+      (name === base && hasSingleLanguage)
     );
   });
 }
@@ -58,6 +99,12 @@ export function mapInstrumentation(
   resources: Reference[]
 ) {
   const byUid = new Map(subjects.map(subject => [subject.metadata.uid, subject]));
+  const requestsBySubject = new Map(
+    subjects.map(subject => [
+      subject,
+      injectionRequests(subject, namespaces.get(subject.metadata.namespace), resources),
+    ])
+  );
   const podsBySubject = new Map<string, Subject[]>();
   for (const pod of subjects.filter(subject => subject.kind === 'Pod')) {
     const visited = new Set<string>();
@@ -72,32 +119,25 @@ export function mapInstrumentation(
       current = owner ? byUid.get(owner.uid) : undefined;
     }
   }
-  return subjects.flatMap(subject => {
+  return [...requestsBySubject].flatMap(([subject, requests]) => {
     const { metadata } = subject;
-    const annotations = { ...namespaces.get(metadata.namespace), ...subject.annotations };
-    const requested = languages.filter(language => {
-      const value = annotations[prefix + language];
-      return value && value !== 'false';
-    });
+    const controller = metadata.ownerReferences?.find(owner => owner.controller);
+    const parent = controller && byUid.get(controller.uid);
+    const pods = podsBySubject.get(metadata.uid) ?? [];
 
-    return requested.map(language => {
-      const value = annotations[prefix + language];
-      const reference = resolveReference(value, metadata.namespace, resources);
+    return [...requests].map(([language, request]) => {
+      const { value, reference } = request;
       const exists =
         reference &&
         resources.some(
           resource => resource.namespace === reference.namespace && resource.name === reference.name
         );
-      const controller = metadata.ownerReferences?.find(owner => owner.controller);
-      const parent = controller && byUid.get(controller.uid);
-      const pods = podsBySubject.get(metadata.uid) ?? [];
       const count = pods.filter(pod => {
-        const podAnnotations = { ...namespaces.get(pod.metadata.namespace), ...pod.annotations };
-        const matches = languages.filter(entry => {
-          const marker = podAnnotations[prefix + entry];
-          return entry !== 'sdk' && marker && marker !== 'false';
-        });
-        return podAnnotations[prefix + language] === value && injected(pod, language, matches);
+        const podRequests = requestsBySubject.get(pod);
+        const podRequest = podRequests?.get(language);
+        if (!podRequests || !podRequest || !sameRequest(request, podRequest)) return false;
+        const languageCount = podRequests.size - (podRequests.has('sdk') ? 1 : 0);
+        return injected(pod, language, languageCount === 1);
       }).length;
       return { subject, parent, language, value, reference, exists, total: pods.length, count };
     });
