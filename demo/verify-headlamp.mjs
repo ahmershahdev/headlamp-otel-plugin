@@ -42,6 +42,12 @@ try {
   await page.getByText('All 1 matched pods are ready.', { exact: true }).waitFor();
   await page.screenshot({ path: join(output, 'troubleshooting.png') });
 
+  await page.getByRole('button', { name: 'Troubleshoot broken-port (python)' }).click();
+  await page.getByText('The Service does not expose configured port 9999.').waitFor();
+  await page.getByRole('button', { name: 'Troubleshoot missing-injection (python)' }).click();
+  await page.getByRole('heading', { name: 'Troubleshooting missing-injection' }).waitFor();
+  await page.getByText('0/1 pods with injection evidence', { exact: true }).first().waitFor();
+
   await page.goto(collectors.replace(/\/collectors$/, '/instrumentation'));
   await page.locator('.otel tbody').getByRole('link', { name: 'demo', exact: true }).click();
   await page.getByRole('heading', { name: 'SDK configuration', exact: true }).waitFor();
