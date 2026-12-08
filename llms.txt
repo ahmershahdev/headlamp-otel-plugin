@@ -1,0 +1,22 @@
+# Headlamp OpenTelemetry plugin
+
+> A read-only Headlamp plugin for diagnosing OpenTelemetry workload injection, configured OTLP destinations, collector pipelines, and Service backends on Kubernetes.
+
+Use the current source for Cluster health, the incident demo, and the repeated read-only browser checks. The catalog distributes tagged releases.
+
+## Start here
+
+- [Installation, live demo, and project overview](https://raw.githubusercontent.com/ahmershahdev/headlamp-otel-plugin/main/README.md)
+- [Full project reference](https://raw.githubusercontent.com/ahmershahdev/headlamp-otel-plugin/main/llms-full.txt)
+- [Published plugin](https://artifacthub.io/packages/headlamp/headlamp-otel-plugin/headlamp-otel-plugin)
+
+## Contribute and verify
+
+- [Development and pull request checks](https://raw.githubusercontent.com/ahmershahdev/headlamp-otel-plugin/main/CONTRIBUTING.md)
+- [CI runs and browser test artifacts](https://github.com/ahmershahdev/headlamp-otel-plugin/actions)
+- [Security reporting](https://raw.githubusercontent.com/ahmershahdev/headlamp-otel-plugin/main/SECURITY.md)
+
+## Owner and support
+
+- [Owner website](https://ahmershah.dev)
+- [support@ahmershah.dev](mailto:support@ahmershah.dev)
