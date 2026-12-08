@@ -1,49 +1,44 @@
 import { K8s } from '@kinvolk/headlamp-plugin/lib';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { analyzeConfig } from '../model/collector';
 import { mapInstrumentation } from '../model/instrumentation';
-import { findCollectorOwner, resolveServiceTarget } from '../model/telemetryPath';
+import { workloadEndpoints } from '../model/otlp';
+import { findCollectorOwner, inspectService, ServiceTarget } from '../model/telemetryPath';
 import { Collector, Instrumentation } from '../resources';
 import { collectorRoute, instrumentationRoute } from '../routes';
 import { CollectorDiagnostics } from './CollectorDiagnostics';
-import { Facts, Notice, ResourceLink } from './Layout';
+import { DataTable, Facts, Notice, ResourceLink } from './Layout';
 import { PipelineGraph } from './PipelineGraph';
 
 type Workload = ReturnType<typeof mapInstrumentation>[number] & { cluster: string };
-type Target = NonNullable<ReturnType<typeof resolveServiceTarget>>;
+const { Service, EndpointSlice } = K8s.ResourceClasses;
 
-function CollectorPath({ target, cluster }: { target: Target; cluster: string }) {
-  const [service, serviceError] = K8s.ResourceClasses.Service.useGet(
-    target.name,
-    target.namespace,
-    { cluster }
-  );
+function CollectorPath({
+  service,
+  target,
+  cluster,
+}: {
+  service: InstanceType<typeof Service>;
+  target: ServiceTarget;
+  cluster: string;
+}) {
   const [collectors, collectorError] = Collector.useList({ cluster, namespace: target.namespace });
-  const owner =
-    service &&
-    findCollectorOwner(
-      { namespace: target.namespace, ownerReferences: service.metadata.ownerReferences },
-      (collectors ?? []).map(resource => ({
-        name: resource.metadata.name,
-        namespace: resource.metadata.namespace ?? '',
-        uid: resource.metadata.uid,
-        resource,
-      }))
-    );
+  const owner = findCollectorOwner(
+    { namespace: target.namespace, ownerReferences: service.metadata.ownerReferences },
+    (collectors ?? []).map(resource => ({
+      name: resource.metadata.name,
+      namespace: resource.metadata.namespace ?? '',
+      uid: resource.metadata.uid,
+      resource,
+    }))
+  );
   const collector = owner?.resource;
   const rawConfig = collector?.jsonData.spec.config;
   const config = useMemo(() => analyzeConfig(rawConfig), [rawConfig]);
 
-  if (serviceError) {
-    return (
-      <Notice error>
-        Service {target.namespace}/{target.name} is missing or inaccessible.
-      </Notice>
-    );
-  }
   if (collectorError)
     return <Notice error>Could not check collectors in {target.namespace}.</Notice>;
-  if (!service || !collectors) return <Notice>Resolving the collector…</Notice>;
+  if (!collectors) return <Notice>Resolving the collector…</Notice>;
   if (!collector) {
     return (
       <Notice>
@@ -51,10 +46,6 @@ function CollectorPath({ target, cluster }: { target: Target; cluster: string })
       </Notice>
     );
   }
-
-  const scale = collector.jsonData.status?.scale;
-  const ports = service.jsonData.spec?.ports ?? [];
-  const portMissing = target.port !== undefined && !ports.some(port => port.port === target.port);
 
   return (
     <>
@@ -69,21 +60,9 @@ function CollectorPath({ target, cluster }: { target: Target; cluster: string })
               cluster={cluster}
             />
           ),
-          Service: (
-            <ResourceLink
-              route="Service"
-              name={target.name}
-              namespace={target.namespace}
-              cluster={cluster}
-            />
-          ),
-          'Ready replicas': scale?.statusReplicas,
-          'Service ports': ports.map(port => port.port).join(', ') || undefined,
+          'Ready replicas': collector.jsonData.status?.scale?.statusReplicas,
         }}
       />
-      {portMissing && (
-        <Notice error>The Service does not expose configured port {target.port}.</Notice>
-      )}
       {config.error ? (
         <Notice error>{config.error}</Notice>
       ) : (
@@ -97,6 +76,79 @@ function CollectorPath({ target, cluster }: { target: Target; cluster: string })
   );
 }
 
+function ServicePath({ target, cluster }: { target: ServiceTarget; cluster: string }) {
+  const [service, serviceError] = Service.useGet(target.name, target.namespace, { cluster });
+  const [slices, sliceError] = EndpointSlice.useList({
+    cluster,
+    namespace: target.namespace,
+    labelSelector: `kubernetes.io/service-name=${target.name}`,
+  });
+  if (serviceError) {
+    return (
+      <Notice error>
+        Service {target.namespace}/{target.name} is missing or inaccessible.
+      </Notice>
+    );
+  }
+  if (!service) return <Notice>Resolving the Service…</Notice>;
+
+  const spec = service.jsonData.spec;
+  const status = inspectService(
+    target,
+    spec,
+    slices?.map(slice => slice.jsonData)
+  );
+  return (
+    <>
+      <Facts
+        title="Kubernetes Service"
+        values={{
+          Service: (
+            <ResourceLink
+              route="Service"
+              name={target.name}
+              namespace={target.namespace}
+              cluster={cluster}
+            />
+          ),
+          Namespace: target.namespace,
+          'Service ports': spec.ports
+            ?.map(port => `${port.port}/${port.protocol ?? 'TCP'}`)
+            .join(', '),
+          'Ready backends': 'ready' in status ? `${status.ready}/${status.total}` : undefined,
+        }}
+      />
+      {status.state === 'port-unavailable' && (
+        <Notice error>The Service does not expose configured port {target.port}.</Notice>
+      )}
+      {status.state === 'no-ready-backends' && (
+        <Notice error>No ready backends for this Service.</Notice>
+      )}
+      {status.state === 'dns-alias' && (
+        <Notice>This ExternalName Service resolves through DNS.</Notice>
+      )}
+      {status.state === 'unknown-backends' &&
+        (sliceError ? (
+          <Notice error>Could not read EndpointSlices for this Service.</Notice>
+        ) : (
+          <Notice>Checking Service backends…</Notice>
+        ))}
+      <CollectorPath service={service} target={target} cluster={cluster} />
+    </>
+  );
+}
+
+function pathKey(target: ServiceTarget) {
+  return `${target.namespace}/${target.name}:${target.port ?? ''}`;
+}
+
+const endpointLabels = {
+  disabled: 'OTLP disabled',
+  unconfigured: 'No endpoint declared',
+  unresolved: 'Endpoint supplied at runtime',
+  external: 'External or unsupported endpoint',
+};
+
 export function TelemetryPath({
   workload,
   instrumentation,
@@ -107,11 +159,16 @@ export function TelemetryPath({
   onClose: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const [selection, setSelection] = useState<string>();
   useEffect(() => heading.current?.focus(), []);
 
   const { subject, cluster, language, reference, count, total } = workload;
-  const endpoint = instrumentation?.jsonData.spec.exporter?.endpoint;
-  const target = resolveServiceTarget(endpoint, subject.metadata.namespace);
+  const endpoints = useMemo(
+    () => workloadEndpoints(workload, instrumentation?.jsonData.spec),
+    [workload, instrumentation]
+  );
+  const paths = endpoints.flatMap(endpoint => (endpoint.target ? [endpoint.target] : []));
+  const target = paths.find(path => pathKey(path) === selection) ?? paths[0];
   const injection =
     language === 'sdk'
       ? 'SDK environment only'
@@ -149,14 +206,46 @@ export function TelemetryPath({
             ) : (
               'Unresolved'
             ),
-          'Configured endpoint': target
-            ? [target.host, target.port].filter(part => part !== undefined).join(':')
-            : endpoint
-            ? 'External or unsupported endpoint'
-            : 'No endpoint declared',
         }}
       />
-      {target && <CollectorPath target={target} cluster={cluster} />}
+      <DataTable
+        title="OTLP endpoints"
+        columns={['Signal', 'Destination', 'Source', 'Observations', 'Service path']}
+      >
+        {endpoints.map(endpoint => {
+          const destination =
+            endpoint.state === 'service'
+              ? [endpoint.target.host, endpoint.target.port]
+                  .filter(part => part !== undefined)
+                  .join(':')
+              : endpointLabels[endpoint.state];
+          const key = endpoint.target && pathKey(endpoint.target);
+          return (
+            <tr key={JSON.stringify(endpoint)}>
+              <td>{endpoint.signal}</td>
+              <td>{destination}</td>
+              <td>{endpoint.source ?? '—'}</td>
+              <td>{endpoint.observations}</td>
+              <td>
+                {key ? (
+                  <button
+                    type="button"
+                    className="otel-button"
+                    aria-label={`Inspect ${endpoint.signal} destination ${destination}`}
+                    aria-pressed={target && pathKey(target) === key}
+                    onClick={() => setSelection(key)}
+                  >
+                    Inspect
+                  </button>
+                ) : (
+                  '—'
+                )}
+              </td>
+            </tr>
+          );
+        })}
+      </DataTable>
+      {target && <ServicePath key={pathKey(target)} target={target} cluster={cluster} />}
     </div>
   );
 }

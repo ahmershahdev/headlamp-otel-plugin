@@ -20,6 +20,9 @@ spec:
         - name: app
           image: python:3.13-slim
           command: [python, -m, http.server, '8080']
+          env:
+            - name: OTEL_LOGS_EXPORTER
+              value: none
           resources:
             requests:
               cpu: 50m

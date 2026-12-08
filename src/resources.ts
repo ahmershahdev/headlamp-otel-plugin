@@ -1,6 +1,7 @@
 import { KubeObject, KubeObjectInterface } from '@kinvolk/headlamp-plugin/lib/k8s/cluster';
 import { CollectorScale } from './model/collector';
 import { OperatorEvent } from './model/diagnostics';
+import { ExporterSpec } from './model/otlp';
 
 type AllocatorSpec = {
   enabled?: boolean;
@@ -29,8 +30,7 @@ export class Collector extends KubeObject<CollectorData> {
 }
 
 export interface InstrumentationData extends KubeObjectInterface {
-  spec: {
-    exporter?: { endpoint?: string };
+  spec: ExporterSpec & {
     propagators?: string[];
     sampler?: { type?: string; argument?: string };
   };

@@ -19,8 +19,8 @@ function toSubject(item: KubeObject): Subject {
     kind: item.kind,
     metadata: { ...metadata, namespace: metadata.namespace ?? '', uid: metadata.uid ?? '' },
     annotations: pod ? metadata.annotations : template?.metadata?.annotations,
-    initContainers: pod ? spec?.initContainers : undefined,
-    containers: pod ? spec?.containers : undefined,
+    initContainers: pod ? spec?.initContainers : template?.spec?.initContainers,
+    containers: pod ? spec?.containers : template?.spec?.containers,
   };
 }
 

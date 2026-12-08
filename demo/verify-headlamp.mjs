@@ -34,6 +34,24 @@ try {
 
   await page.getByRole('button', { name: 'Troubleshoot instrumented (python)' }).click();
   await page.getByRole('heading', { name: 'Troubleshooting instrumented' }).waitFor();
+  const otlp = page.getByRole('region', { name: 'OTLP endpoints' });
+  const traces = otlp.getByRole('row').filter({
+    has: page.getByRole('cell', { name: 'traces', exact: true }),
+  });
+  await traces.getByText('Pod environment', { exact: true }).waitFor();
+  await traces.getByText('demo-collector:4318', { exact: true }).waitFor();
+  await otlp
+    .getByRole('row')
+    .filter({
+      has: page.getByRole('cell', { name: 'logs', exact: true }),
+    })
+    .getByText('OTLP disabled', { exact: true })
+    .waitFor();
+  await page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: 'Kubernetes Service', exact: true }) })
+    .getByText('1/1', { exact: true })
+    .waitFor();
   await page.getByRole('heading', { name: 'Collector', exact: true }).waitFor();
   await page.getByRole('link', { name: 'demo-collector', exact: true }).waitFor();
   await page.getByRole('heading', { name: 'traces', exact: true }).waitFor();
