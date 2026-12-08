@@ -1,7 +1,8 @@
 param(
   [string]$Kind = 'kind',
   [ValidateRange(1024, 65535)]
-  [int]$Port = 4466
+  [int]$Port = 4466,
+  [switch]$ReadOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -23,7 +24,34 @@ $plugin = Join-Path $preview 'plugins/headlamp-otel-plugin'
 New-Item -ItemType Directory -Force -Path $plugin | Out-Null
 Copy-Item -LiteralPath $bundle, (Join-Path $root 'package.json') -Destination $plugin
 $config = Join-Path $preview 'config'
-[IO.File]::WriteAllLines($config, [string[]]$internalConfig)
+if ($ReadOnly) {
+  $source = Join-Path $PSScriptRoot 'kubeconfig'
+  $context = "kind-$cluster"
+  $original = & kubectl --kubeconfig $source --context $context config view --minify --flatten --raw -o json | ConvertFrom-Json
+  if ($LASTEXITCODE -ne 0 -or !$original) { throw 'Could not read the demo kubeconfig.' }
+  $match = $internalConfig | Select-String '^\s*server:\s*(https://\S+)\s*$' | Select-Object -First 1
+  if (!$match) { throw 'Could not resolve the internal demo API address.' }
+  $token = & kubectl --kubeconfig $source --context $context -n otel-demo create token otel-demo-reader --duration=1h
+  if ($LASTEXITCODE -ne 0 -or !$token) { throw 'Could not issue a short-lived demo reader token.' }
+
+  $readerConfig = @{
+    apiVersion = 'v1'
+    kind = 'Config'
+    'current-context' = $context
+    clusters = @(@{
+      name = $context
+      cluster = @{
+        server = $match.Matches[0].Groups[1].Value
+        'certificate-authority-data' = $original.clusters[0].cluster.'certificate-authority-data'
+      }
+    })
+    contexts = @(@{name = $context; context = @{cluster = $context; user = 'otel-demo-reader'}})
+    users = @(@{name = 'otel-demo-reader'; user = @{token = $token.Trim()}})
+  }
+  [IO.File]::WriteAllText($config, (ConvertTo-Json -InputObject $readerConfig -Depth 10))
+} else {
+  [IO.File]::WriteAllLines($config, [string[]]$internalConfig)
+}
 
 $plugins = Join-Path $preview 'plugins'
 $id = docker run --detach --rm --name $container --network kind `

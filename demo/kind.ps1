@@ -50,6 +50,7 @@ function Install-DemoManifest {
 Install-DemoManifest resources.yaml
 Install-DemoManifest workload.yaml
 Install-DemoManifest incidents.yaml
+Install-DemoManifest reader.yaml
 
 Invoke-DemoKubectl -n otel-demo rollout status deployment/demo-collector --timeout=240s
 Invoke-DemoKubectl -n otel-demo rollout status deployment/instrumented --timeout=240s
@@ -90,5 +91,18 @@ $collectorService = Invoke-DemoKubectl -n otel-demo get service/demo-collector -
 if ($collectorService.spec.ports.port -contains 9999) { throw 'Expected demo-collector to have no port 9999' }
 $emptySlices = Invoke-DemoKubectl -n otel-demo-incidents get endpointslices -l kubernetes.io/service-name=empty-collector -o json | ConvertFrom-Json
 if ($emptySlices.items.endpoints.addresses) { throw 'Expected empty-collector to have no backend addresses' }
+
+function Test-DemoReaderPermission {
+  param([string]$Answer, [string[]]$Operation)
+  $identity = 'system:serviceaccount:otel-demo:otel-demo-reader'
+  $result = & kubectl --kubeconfig $Kubeconfig --context $context auth can-i @Operation --as $identity
+  if ($result -ne $Answer) { throw "Expected $Answer for demo reader operation $Operation" }
+}
+
+Test-DemoReaderPermission no @('get', 'secrets', '-n', 'otel-demo')
+Test-DemoReaderPermission no @('create', 'pods', '-n', 'otel-demo')
+Test-DemoReaderPermission no @('patch', 'opentelemetrycollectors.opentelemetry.io', '-n', 'otel-demo')
+Test-DemoReaderPermission yes @('list', 'endpointslices.discovery.k8s.io', '--all-namespaces')
+Test-DemoReaderPermission yes @('watch', 'opentelemetrycollectors.opentelemetry.io', '--all-namespaces')
 
 Write-Output "Demo kubeconfig: $Kubeconfig"
