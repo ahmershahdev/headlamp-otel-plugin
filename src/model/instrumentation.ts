@@ -9,9 +9,12 @@ export type Subject = {
   kind: string;
   metadata: ObjectMetadata;
   annotations?: Record<string, string>;
-  initContainers?: readonly { name: string }[];
-  containers?: readonly { name: string }[];
+  initContainers?: readonly Container[];
+  containers?: readonly Container[];
 };
+
+export type EnvVar = { name: string; value?: string; valueFrom?: unknown };
+export type Container = { name: string; env?: readonly EnvVar[]; envFrom?: readonly unknown[] };
 
 const prefix = 'instrumentation.opentelemetry.io/inject-';
 const languages = [
@@ -25,7 +28,8 @@ const languages = [
   'python',
   'ruby',
   'sdk',
-];
+] as const;
+export type InstrumentationLanguage = (typeof languages)[number];
 
 export function resolveReference(value: string, namespace: string, resources: Reference[]) {
   const normalized = value.toLowerCase();
@@ -56,7 +60,7 @@ function injectionRequests(
   namespaceAnnotations: Record<string, string> | undefined,
   resources: Reference[]
 ) {
-  const requests = new Map<string, InjectionRequest>();
+  const requests = new Map<InstrumentationLanguage, InjectionRequest>();
   for (const language of languages) {
     const key = prefix + language;
     const value = effectiveAnnotation(subject.annotations?.[key], namespaceAnnotations?.[key]);
@@ -132,14 +136,27 @@ export function mapInstrumentation(
         resources.some(
           resource => resource.namespace === reference.namespace && resource.name === reference.name
         );
-      const count = pods.filter(pod => {
+      const matchingPods = pods.filter(pod => {
+        const podRequest = requestsBySubject.get(pod)?.get(language);
+        return podRequest && sameRequest(request, podRequest);
+      });
+      const count = matchingPods.filter(pod => {
         const podRequests = requestsBySubject.get(pod);
-        const podRequest = podRequests?.get(language);
-        if (!podRequests || !podRequest || !sameRequest(request, podRequest)) return false;
         const languageCount = podRequests.size - (podRequests.has('sdk') ? 1 : 0);
         return injected(pod, language, languageCount === 1);
       }).length;
-      return { subject, parent, language, value, reference, exists, total: pods.length, count };
+      return {
+        subject,
+        parent,
+        language,
+        value,
+        reference,
+        exists,
+        total: pods.length,
+        count,
+        matchingPods,
+        namespaceAnnotations: namespaces.get(metadata.namespace),
+      };
     });
   });
 }
