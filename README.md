@@ -93,6 +93,14 @@ node demo/verify-headlamp.mjs $collectors demo/.headlamp/journeys $browser 3
 
 The runner repeats five journeys in three fresh browser contexts at two viewport sizes. It saves `user-journeys.json`, screenshots, and a Playwright trace for each failed round. CI publishes them as the `headlamp-demo` artifact. [Browser report and screenshots](https://github.com/ahmershahdev/headlamp-otel-plugin/actions/runs/48066201980/artifacts/16169307987)
 
+## Walkthrough and write-ups
+
+The narrated walkthrough follows the verified kind demo from Cluster health through the workload path to the collector pipelines. The article reproduces a Service with no ready backends. The case study explains the implementation, what the read-only tests prove, and where application or backend evidence is still needed.
+
+[Portfolio project](https://ahmershah.dev/projects/headlamp-otel-plugin) · [Watch the walkthrough (1:30)](https://ahmershah.dev/projects/headlamp-otel-plugin/walkthrough-720.mp4) · [Troubleshooting article](https://ahmershah.dev/blogs/otlp-service-with-no-ready-backends) · [Engineering case study](https://ahmershah.dev/blogs/headlamp-otel-plugin-case-study)
+
+Source mirrors on [GitLab](https://gitlab.com/ahmershahdev/headlamp-otel-plugin), [Codeberg](https://codeberg.org/ahmershahdev/headlamp-otel-plugin), and [Bitbucket](https://bitbucket.org/ahmershahdev/headlamp-otel-plugin).
+
 ## How it works
 
 ```mermaid
