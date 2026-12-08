@@ -99,10 +99,10 @@ function Test-DemoReaderPermission {
   if ($result -ne $Answer) { throw "Expected $Answer for demo reader operation $Operation" }
 }
 
-Test-DemoReaderPermission yes @('list', 'endpointslices.discovery.k8s.io', '--all-namespaces')
-Test-DemoReaderPermission yes @('watch', 'opentelemetrycollectors.opentelemetry.io', '--all-namespaces')
 Test-DemoReaderPermission no @('get', 'secrets', '-n', 'otel-demo')
 Test-DemoReaderPermission no @('create', 'pods', '-n', 'otel-demo')
 Test-DemoReaderPermission no @('patch', 'opentelemetrycollectors.opentelemetry.io', '-n', 'otel-demo')
+Test-DemoReaderPermission yes @('list', 'endpointslices.discovery.k8s.io', '--all-namespaces')
+Test-DemoReaderPermission yes @('watch', 'opentelemetrycollectors.opentelemetry.io', '--all-namespaces')
 
 Write-Output "Demo kubeconfig: $Kubeconfig"
