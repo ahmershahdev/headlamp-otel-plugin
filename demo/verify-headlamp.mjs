@@ -75,6 +75,17 @@ try {
   await page.locator('.otel tbody').getByRole('link', { name: 'scrape', exact: true }).click();
   await page.getByRole('heading', { name: 'Target allocator settings', exact: true }).waitFor();
   await page.getByText('Allocation strategy', { exact: true }).waitFor();
+
+  await page.goto(collectors.replace(/\/collectors$/, '/health'));
+  await page.getByRole('heading', { name: 'Cluster health', exact: true }).waitFor();
+  await page.getByRole('combobox', { name: 'Namespace' }).selectOption('otel-demo-incidents');
+  await page.getByRole('combobox', { name: 'Issue' }).selectOption('backends');
+  await page.getByRole('cell', { name: 'No ready backends', exact: true }).waitFor();
+  await page.getByRole('link', { name: 'Open path for no-ready-backends' }).click();
+  await page
+    .getByRole('heading', { name: 'Troubleshooting no-ready-backends', exact: true })
+    .waitFor();
+  await page.getByText('No ready backends for this Service.', { exact: true }).waitFor();
 } catch (error) {
   console.error(`Page URL: ${page.url()}`);
   console.error((await page.locator('body').innerText({ timeout: 5_000 })).slice(0, 1_500));

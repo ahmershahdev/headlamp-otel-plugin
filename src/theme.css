@@ -213,3 +213,23 @@
 .otel-button:hover {
   background: var(--otel-stage);
 }
+
+.otel-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.otel-filters label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.otel-filters select {
+  border: 1px solid var(--otel-border);
+  border-radius: 0.5rem;
+  background: var(--otel-card);
+  color: var(--otel-ink);
+  font: inherit;
+  padding: 0.35rem 0.65rem;
+}
