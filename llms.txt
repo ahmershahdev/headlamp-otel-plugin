@@ -1,22 +1,22 @@
-# Headlamp OpenTelemetry plugin
+# Headlamp OpenTelemetry Plugin
 
-> A read-only Headlamp plugin for diagnosing OpenTelemetry workload injection, configured OTLP destinations, collector pipelines, and Service backends on Kubernetes.
+> A read-only Headlamp plugin for inspecting OpenTelemetry workload injection, configured OTLP destinations, Service backends, and collector pipelines on Kubernetes.
 
-Use the current source for Cluster health, the incident demo, and the repeated read-only browser checks. The catalog distributes tagged releases.
+The plugin reads Kubernetes and OpenTelemetry Operator resources using Headlamp's credentials. The current source includes Cluster health and the incident demo. The catalog distributes tagged releases.
 
 ## Start here
 
-- [Installation, live demo, and project overview](https://raw.githubusercontent.com/ahmershahdev/headlamp-otel-plugin/main/README.md)
-- [Full project reference](https://raw.githubusercontent.com/ahmershahdev/headlamp-otel-plugin/main/llms-full.txt)
-- [Published plugin](https://artifacthub.io/packages/headlamp/headlamp-otel-plugin/headlamp-otel-plugin)
+- [README](https://raw.githubusercontent.com/ahmershahdev/headlamp-otel-plugin/main/README.md): Installation, features, demo commands, and verification.
+- [Full project reference](https://raw.githubusercontent.com/ahmershahdev/headlamp-otel-plugin/main/llms-full.txt): Resource model, diagnostic limits, permissions, and development.
+- [Install and run](https://github.com/ahmershahdev/headlamp-otel-plugin/wiki/Install-and-run): Catalog installation, manual packaging, RBAC, and kind cleanup.
+- [Troubleshoot telemetry](https://github.com/ahmershahdev/headlamp-otel-plugin/wiki/Troubleshoot-telemetry): Follow a workload from injection to its collector.
+- [Architecture and resource model](https://github.com/ahmershahdev/headlamp-otel-plugin/wiki/Architecture-and-resource-model): Mermaid data flow, Kubernetes resource ERD, and diagnostic sequence.
 
-## Contribute and verify
+## Optional
 
-- [Development and pull request checks](https://raw.githubusercontent.com/ahmershahdev/headlamp-otel-plugin/main/CONTRIBUTING.md)
-- [CI runs and browser test artifacts](https://github.com/ahmershahdev/headlamp-otel-plugin/actions)
-- [Security reporting](https://raw.githubusercontent.com/ahmershahdev/headlamp-otel-plugin/main/SECURITY.md)
-
-## Owner and support
-
-- [Owner website](https://ahmershah.dev)
-- [support@ahmershah.dev](mailto:support@ahmershah.dev)
+- [Live demo screenshots](https://github.com/ahmershahdev/headlamp-otel-plugin/wiki/Live-demo-screenshots): Collector pipelines, workload path, and Cluster health from CI.
+- [Artifact Hub](https://artifacthub.io/packages/headlamp/headlamp-otel-plugin/headlamp-otel-plugin): Published plugin package.
+- [Contributing](https://raw.githubusercontent.com/ahmershahdev/headlamp-otel-plugin/main/CONTRIBUTING.md): Development and pull request checks.
+- [Verified kind and Chrome run](https://github.com/ahmershahdev/headlamp-otel-plugin/actions/runs/48066201980): Logs and the read-only browser report.
+- [Security reporting](https://raw.githubusercontent.com/ahmershahdev/headlamp-otel-plugin/main/SECURITY.md): Private reporting instructions.
+- [Owner website](https://ahmershah.dev) and [support email](mailto:support@ahmershah.dev): Project contacts.
