@@ -1,0 +1,42 @@
+name: Sign the published catalog archive
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sign:
+    if: github.repository == 'ahmershahdev/headlamp-otel-plugin' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: headlamp-otel-catalog-signature
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.6
+      - name: Verify, sign and attach the release bundle
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          version=v0.3.0
+          archive=headlamp-otel-plugin-0.3.0.tar.gz
+          bundle="$archive.sigstore.json"
+          gh release download "$version" --repo "$GITHUB_REPOSITORY" --pattern "$archive"
+          printf '%s  %s\n' d59ef3309a237d029da6a8a560e1e19981e0aae5f051a146a06575fcf9f02c9c "$archive" | sha256sum --check
+          identity="https://github.com/$GITHUB_WORKFLOW_REF"
+          issuer=https://token.actions.githubusercontent.com
+          if gh release view "$version" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "$bundle"; then
+            gh release download "$version" --repo "$GITHUB_REPOSITORY" --pattern "$bundle"
+            cosign verify-blob --bundle "$bundle" --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" "$archive"
+            exit
+          fi
+          cosign sign-blob --yes --bundle "$bundle" "$archive"
+          cosign verify-blob --bundle "$bundle" --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" "$archive"
+          gh release upload "$version" "$bundle" --repo "$GITHUB_REPOSITORY"

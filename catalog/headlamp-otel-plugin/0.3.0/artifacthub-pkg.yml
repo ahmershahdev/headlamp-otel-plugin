@@ -1,4 +1,5 @@
 version: 0.3.0
+digest: sha256:d59ef3309a237d029da6a8a560e1e19981e0aae5f051a146a06575fcf9f02c9c
 name: headlamp-otel-plugin
 displayName: OpenTelemetry Operator
 category: monitoring-logging
@@ -24,6 +25,8 @@ links:
     url: https://github.com/ahmershahdev/headlamp-otel-plugin/wiki/Troubleshoot-telemetry
   - name: Release notes
     url: https://github.com/ahmershahdev/headlamp-otel-plugin/releases/tag/v0.3.0
+  - name: Sigstore verification bundle
+    url: https://github.com/ahmershahdev/headlamp-otel-plugin/releases/download/v0.3.0/headlamp-otel-plugin-0.3.0.tar.gz.sigstore.json
   - name: Report an issue
     url: https://github.com/ahmershahdev/headlamp-otel-plugin/issues
   - name: Security policy
