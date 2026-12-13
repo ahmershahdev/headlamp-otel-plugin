@@ -22,6 +22,24 @@ Inspect OpenTelemetry configuration in Kubernetes using the permissions you alre
 
 For a manual installation, download the release archive, extract it into the Headlamp plugins directory, and restart Headlamp. [Release archives](https://github.com/ahmershahdev/headlamp-otel-plugin/releases/tag/v0.3.0) · [Manual setup](https://github.com/ahmershahdev/headlamp-otel-plugin/wiki/Install-and-run)
 
+### Verify the archive
+
+Download the matching Sigstore bundle from the same release and verify the publisher's GitHub Actions identity.
+
+```sh
+archive=headlamp-otel-plugin-0.3.0.tar.gz
+workflow=https://github.com/ahmershahdev/headlamp-otel-plugin/.github/workflows/sign-catalog-archive.yml
+cosign verify-blob --bundle "$archive.sigstore.json" \
+  --certificate-identity "$workflow@refs/heads/main" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com "$archive"
+```
+
+## Release notes
+
+Version 0.3.0 adds the grouped cluster health view, tracks per-signal OTLP destinations and Service backends,
+and includes three reproducible incidents in the kind demo.
+[Release notes](https://github.com/ahmershahdev/headlamp-otel-plugin/releases/tag/v0.3.0)
+
 ## Compatibility and permissions
 
 This release is verified with Headlamp **v0.46.0** and OpenTelemetry Operator **v0.164.0** on kind. It reads `OpenTelemetryCollector` in `opentelemetry.io/v1beta1` with a fallback to `v1alpha1`, plus `Instrumentation` and standalone `TargetAllocator` where served.
