@@ -40,6 +40,11 @@ Version 0.3.0 adds the grouped cluster health view, tracks per-signal OTLP desti
 and includes three reproducible incidents in the kind demo.
 [Release notes](https://github.com/ahmershahdev/headlamp-otel-plugin/releases/tag/v0.3.0)
 
+## Stack
+
+The plugin uses TypeScript, React and the Headlamp plugin SDK. It reads OpenTelemetry Operator
+resources and Kubernetes Pods, Services and EndpointSlices through the Headlamp Kubernetes client.
+
 ## Compatibility and permissions
 
 This release is verified with Headlamp **v0.46.0** and OpenTelemetry Operator **v0.164.0** on kind. It reads `OpenTelemetryCollector` in `opentelemetry.io/v1beta1` with a fallback to `v1alpha1`, plus `Instrumentation` and standalone `TargetAllocator` where served.
